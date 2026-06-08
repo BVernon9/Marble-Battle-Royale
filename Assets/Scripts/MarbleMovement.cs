@@ -1,7 +1,7 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
+using Fusion;
 
-public class MarbleMovement : MonoBehaviour
+public class MarbleMovement : NetworkBehaviour
 {
     [Header("Movement Settings")]
     [SerializeField] private float moveForce = 12f;
@@ -14,47 +14,34 @@ public class MarbleMovement : MonoBehaviour
         rb = GetComponent<Rigidbody>();
     }
 
-    private void FixedUpdate()
+    public override void Spawned()
     {
-        Vector2 input = GetMovementInput();
-
-        Vector3 movementDirection = new Vector3(input.x, 0f, input.y);
-
-        if (rb.linearVelocity.magnitude < maxSpeed)
+        if (Object.HasInputAuthority)
         {
-            rb.AddForce(movementDirection * moveForce, ForceMode.Force);
+            CameraFollow cameraFollow = Camera.main.GetComponent<CameraFollow>();
+
+            if (cameraFollow != null)
+            {
+                cameraFollow.SetTarget(transform);
+            }
         }
     }
 
-    private Vector2 GetMovementInput()
+    public override void FixedUpdateNetwork()
     {
-        Vector2 input = Vector2.zero;
-
-        if (Keyboard.current == null)
+        if (!Object.HasStateAuthority)
         {
-            return input;
+            return;
         }
 
-        if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed)
+        if (GetInput<MarbleInputData>(out MarbleInputData input))
         {
-            input.y += 1f;
-        }
+            Vector3 movementDirection = new Vector3(input.Movement.x, 0f, input.Movement.y);
 
-        if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed)
-        {
-            input.y -= 1f;
+            if (rb.linearVelocity.magnitude < maxSpeed)
+            {
+                rb.AddForce(movementDirection * moveForce, ForceMode.Force);
+            }
         }
-
-        if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed)
-        {
-            input.x += 1f;
-        }
-
-        if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed)
-        {
-            input.x -= 1f;
-        }
-
-        return input.normalized;
     }
 }

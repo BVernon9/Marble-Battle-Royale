@@ -1,6 +1,7 @@
 using UnityEngine;
+using Fusion;
 
-public class MarbleReset : MonoBehaviour
+public class MarbleReset : NetworkBehaviour
 {
     [SerializeField] private float fallYLevel = -5f;
     [SerializeField] private Vector3 respawnPosition = new Vector3(0f, 1f, 0f);
@@ -14,6 +15,12 @@ public class MarbleReset : MonoBehaviour
 
     private void Update()
     {
+
+        if (!Object.HasStateAuthority)
+        {
+            return;
+        }
+
         if (transform.position.y < fallYLevel)
         {
             ResetMarble();
@@ -22,10 +29,12 @@ public class MarbleReset : MonoBehaviour
 
     private void ResetMarble()
     {
-        transform.position = respawnPosition;
-        transform.rotation = Quaternion.identity;
-
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
+
+        rb.position = respawnPosition;
+        rb.rotation = Quaternion.identity;
+
+        Physics.SyncTransforms();
     }
 }
