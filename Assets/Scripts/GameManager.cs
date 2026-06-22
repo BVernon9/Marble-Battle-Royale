@@ -4,6 +4,8 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance;
 
+    public GameState CurrentState { get; private set; }
+
     void Awake() {
         Instance = this;
     }
@@ -11,13 +13,20 @@ public class GameManager : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        
+        CurrentState = GameState.Waiting;
+        Debug.Log("Game state: Waiting");
     }
 
     // Update is called once per frame
     void Update()
     {
         
+    }
+
+    private void SetState(GameState newState)
+    {
+        CurrentState = newState;
+        Debug.Log($"Game state changed to: {CurrentState}");
     }
 }
 
