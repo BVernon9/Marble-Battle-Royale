@@ -37,7 +37,7 @@ public class GameManager : MonoBehaviour
 
         if (Keyboard.current.rKey.wasPressedThisFrame)
         {
-            SetState(GameState.Waiting);
+            RestartRound();
         }
     }
 
@@ -93,6 +93,20 @@ public class GameManager : MonoBehaviour
     {
         SetState(GameState.RoundOver);
     }
+
+    private void RestartRound()
+    {
+        MarbleReset[] marbles = FindObjectsByType<MarbleReset>(FindObjectsSortMode.None);
+
+        foreach (MarbleReset marble in marbles)
+        {
+            marble.ResetForNewRound();
+        }
+
+        Debug.Log($"Restarting round. Found {marbles.Length} marbles.");
+        SetPlayersRemaining(2);
+        SetState(GameState.Waiting);
+    }
 }
 
 public enum GameState{
@@ -101,11 +115,4 @@ public enum GameState{
     InProgress,
     RoundOver
 }
-
-//When game starts, state = Waiting
-//When players in, state = countdown, wait 3 seconds
-//Then: state = InProgress, allow player movement
-//During round: if marble falls off (behaviour already present in marble reset), mark eliminated, reduce players remaining
-//if players remaining <= 1: state=roundover, choose winner, stop movement, show winner.
-//After delay, reset marbles start again.
 

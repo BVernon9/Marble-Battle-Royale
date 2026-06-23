@@ -43,14 +43,30 @@ public class MarbleReset : NetworkBehaviour
         rb.isKinematic = true;
     }
 
-    private void ResetMarble()
+    public void ResetForNewRound()
     {
+        if (!Object.HasStateAuthority)
+        {
+            Debug.Log($"Reset ignored. No state authority on {gameObject.name}");
+            return;
+        }
+
+        Debug.Log($"Before reset position: {transform.position}");
+
+        isEliminated = false;
+
+        rb.isKinematic = false;
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
+
+        transform.position = respawnPosition;
+        transform.rotation = Quaternion.identity;
 
         rb.position = respawnPosition;
         rb.rotation = Quaternion.identity;
 
         Physics.SyncTransforms();
+
+        Debug.Log($"After reset position: {transform.position}");
     }
 }
