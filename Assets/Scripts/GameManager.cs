@@ -5,6 +5,7 @@ using System.Collections;
 public class GameManager : MonoBehaviour
 {
     [SerializeField] private float countdownSeconds = 3f;
+    [SerializeField] private int playersRemaining = 0;
 
     public static GameManager Instance;
 
@@ -53,6 +54,7 @@ public class GameManager : MonoBehaviour
             return;
         }
 
+        SetPlayersRemaining(2);
         StartCoroutine(CountdownRoutine());
     }
 
@@ -63,6 +65,33 @@ public class GameManager : MonoBehaviour
         yield return new WaitForSeconds(countdownSeconds);
 
         SetState(GameState.InProgress);
+    }
+
+    public void SetPlayersRemaining(int playerCount)
+    {
+        playersRemaining = playerCount;
+        Debug.Log($"Players remaining: {playersRemaining}");
+    }
+
+    public void PlayerEliminated()
+    {
+        if (CurrentState != GameState.InProgress)
+        {
+            return;
+        }
+
+        playersRemaining--;
+        Debug.Log($"Player Eliminated. Players remaining: {playersRemaining}");
+
+        if (playersRemaining <= 1)
+        {
+            EndRound();
+        }
+    }
+
+    private void EndRound()
+    {
+        SetState(GameState.RoundOver);
     }
 }
 

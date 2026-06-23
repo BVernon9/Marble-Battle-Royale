@@ -7,6 +7,7 @@ public class MarbleReset : NetworkBehaviour
     [SerializeField] private Vector3 respawnPosition = new Vector3(0f, 1f, 0f);
 
     private Rigidbody rb;
+    private bool isEliminated = false;
 
     private void Awake()
     {
@@ -21,8 +22,15 @@ public class MarbleReset : NetworkBehaviour
             return;
         }
 
-        if (transform.position.y < fallYLevel)
+        if (!isEliminated && transform.position.y < fallYLevel)
         {
+            isEliminated = true;
+
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.PlayerEliminated();
+            }
+
             ResetMarble();
         }
     }
