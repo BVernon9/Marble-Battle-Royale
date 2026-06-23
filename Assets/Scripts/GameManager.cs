@@ -1,7 +1,11 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
+using System.Collections;
 
 public class GameManager : MonoBehaviour
 {
+    [SerializeField] private float countdownSeconds = 3f;
+
     public static GameManager Instance;
 
     public GameState CurrentState { get; private set; }
@@ -20,13 +24,45 @@ public class GameManager : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        
+        if (Keyboard.current == null)
+        {
+            return;
+        }
+
+        if (Keyboard.current.cKey.wasPressedThisFrame)
+        {
+            StartCountdown();
+        }
+
+        if (Keyboard.current.rKey.wasPressedThisFrame)
+        {
+            SetState(GameState.Waiting);
+        }
     }
 
     private void SetState(GameState newState)
     {
         CurrentState = newState;
         Debug.Log($"Game state changed to: {CurrentState}");
+    }
+
+    public void StartCountdown()
+    {
+        if (CurrentState != GameState.Waiting && CurrentState != GameState.RoundOver)
+        {
+            return;
+        }
+
+        StartCoroutine(CountdownRoutine());
+    }
+
+    private IEnumerator CountdownRoutine()
+    {
+        SetState(GameState.Countdown);
+
+        yield return new WaitForSeconds(countdownSeconds);
+
+        SetState(GameState.InProgress);
     }
 }
 
