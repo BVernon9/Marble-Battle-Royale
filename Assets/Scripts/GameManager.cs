@@ -6,6 +6,13 @@ public class GameManager : MonoBehaviour
 {
     [SerializeField] private float countdownSeconds = 3f;
     [SerializeField] private int playersRemaining = 0;
+    public float RoundElapsedTime { get; private set; }
+    public float CountdownTimeRemaining { get; private set; }  
+
+    public int PlayersRemaining
+    {
+        get { return playersRemaining; }
+    }
 
     public static GameManager Instance;
 
@@ -25,6 +32,11 @@ public class GameManager : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if (CurrentState == GameState.InProgress)
+        {
+            RoundElapsedTime += Time.deltaTime;
+        }
+
         if (Keyboard.current == null)
         {
             return;
@@ -58,7 +70,7 @@ public class GameManager : MonoBehaviour
         {
             return;
         }
-
+        RoundElapsedTime = 0f;
         SetPlayersRemaining(CountMarbles());
         StartCoroutine(CountdownRoutine());
     }
@@ -67,7 +79,15 @@ public class GameManager : MonoBehaviour
     {
         SetState(GameState.Countdown);
 
-        yield return new WaitForSeconds(countdownSeconds);
+        CountdownTimeRemaining = countdownSeconds;
+
+        while (CountdownTimeRemaining > 0f)
+        {
+            CountdownTimeRemaining -= Time.deltaTime;
+            yield return null;
+        }
+
+        CountdownTimeRemaining = 0f;
 
         SetState(GameState.InProgress);
     }
