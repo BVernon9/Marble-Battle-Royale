@@ -62,8 +62,6 @@ public class MarbleReset : NetworkBehaviour
 
     private void ApplyReset()
     {
-        Debug.Log($"Applying reset. Before: {transform.position}, IsKinematic: {rb.isKinematic}");
-
         isEliminated = false;
 
         rb.isKinematic = false;
@@ -77,6 +75,6 @@ public class MarbleReset : NetworkBehaviour
 
         Physics.SyncTransforms();
 
-        Debug.Log($"Applying reset. After: {transform.position}, IsKinematic: {rb.isKinematic}");
+        Debug.Log($"Reset marble to {respawnPosition}");
     }
 }
