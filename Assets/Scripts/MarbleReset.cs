@@ -8,17 +8,24 @@ public class MarbleReset : NetworkBehaviour
 
     private Rigidbody rb;
     private bool isEliminated = false;
+    private bool resetRequested = false;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
     }
 
-    private void Update()
+    public override void FixedUpdateNetwork()
     {
-
         if (!Object.HasStateAuthority)
         {
+            return;
+        }
+
+        if (resetRequested)
+        {
+            ApplyReset();
+            resetRequested = false;
             return;
         }
 
@@ -34,7 +41,6 @@ public class MarbleReset : NetworkBehaviour
             EliminateMarble();
         }
     }
-
     private void EliminateMarble()
     {
         rb.linearVelocity = Vector3.zero;
@@ -51,7 +57,12 @@ public class MarbleReset : NetworkBehaviour
             return;
         }
 
-        Debug.Log($"Before reset position: {transform.position}");
+        resetRequested = true;
+    }
+
+    private void ApplyReset()
+    {
+        Debug.Log($"Applying reset. Before: {transform.position}, IsKinematic: {rb.isKinematic}");
 
         isEliminated = false;
 
@@ -59,14 +70,13 @@ public class MarbleReset : NetworkBehaviour
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
 
+        rb.position = respawnPosition;
+        rb.rotation = Quaternion.identity;
         transform.position = respawnPosition;
         transform.rotation = Quaternion.identity;
 
-        rb.position = respawnPosition;
-        rb.rotation = Quaternion.identity;
-
         Physics.SyncTransforms();
 
-        Debug.Log($"After reset position: {transform.position}");
+        Debug.Log($"Applying reset. After: {transform.position}, IsKinematic: {rb.isKinematic}");
     }
 }

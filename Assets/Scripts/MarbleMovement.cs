@@ -41,6 +41,10 @@ public class MarbleMovement : NetworkBehaviour
 
         if (GetInput<MarbleInputData>(out MarbleInputData input))
         {
+            if (input.Movement != Vector2.zero)
+            {
+                Debug.Log($"Movement input received. Position: {transform.position}, IsKinematic: {rb.isKinematic}, Velocity: {rb.linearVelocity}");
+            }
             Vector3 movementDirection = new Vector3(input.Movement.x, 0f, input.Movement.y);
 
             if (rb.linearVelocity.magnitude < maxSpeed)

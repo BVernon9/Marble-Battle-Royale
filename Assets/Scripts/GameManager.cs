@@ -41,6 +41,11 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    private int CountMarbles()
+    {
+        return FindObjectsByType<MarbleReset>(FindObjectsSortMode.None).Length;
+    }
+
     private void SetState(GameState newState)
     {
         CurrentState = newState;
@@ -54,7 +59,7 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        SetPlayersRemaining(2);
+        SetPlayersRemaining(CountMarbles());
         StartCoroutine(CountdownRoutine());
     }
 
@@ -104,7 +109,7 @@ public class GameManager : MonoBehaviour
         }
 
         Debug.Log($"Restarting round. Found {marbles.Length} marbles.");
-        SetPlayersRemaining(2);
+        SetPlayersRemaining(marbles.Length);
         SetState(GameState.Waiting);
     }
 }
