@@ -34,6 +34,11 @@ public class MarbleMovement : NetworkBehaviour
             return;
         }
 
+        if (GameManager.Instance == null || GameManager.Instance.CurrentState != GameState.InProgress)
+        {
+            return;
+        }
+
         if (GetInput<MarbleInputData>(out MarbleInputData input))
         {
             Vector3 movementDirection = new Vector3(input.Movement.x, 0f, input.Movement.y);

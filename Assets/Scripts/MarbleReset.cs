@@ -7,34 +7,74 @@ public class MarbleReset : NetworkBehaviour
     [SerializeField] private Vector3 respawnPosition = new Vector3(0f, 1f, 0f);
 
     private Rigidbody rb;
+    private bool isEliminated = false;
+    private bool resetRequested = false;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
     }
 
-    private void Update()
+    public override void FixedUpdateNetwork()
     {
-
         if (!Object.HasStateAuthority)
         {
             return;
         }
 
-        if (transform.position.y < fallYLevel)
+        if (resetRequested)
         {
-            ResetMarble();
+            ApplyReset();
+            resetRequested = false;
+            return;
+        }
+
+        if (!isEliminated && transform.position.y < fallYLevel)
+        {
+            isEliminated = true;
+
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.PlayerEliminated();
+            }
+
+            EliminateMarble();
         }
     }
-
-    private void ResetMarble()
+    private void EliminateMarble()
     {
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+
+        rb.isKinematic = true;
+    }
+
+    public void ResetForNewRound()
+    {
+        if (!Object.HasStateAuthority)
+        {
+            Debug.Log($"Reset ignored. No state authority on {gameObject.name}");
+            return;
+        }
+
+        resetRequested = true;
+    }
+
+    private void ApplyReset()
+    {
+        isEliminated = false;
+
+        rb.isKinematic = false;
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
 
         rb.position = respawnPosition;
         rb.rotation = Quaternion.identity;
+        transform.position = respawnPosition;
+        transform.rotation = Quaternion.identity;
 
         Physics.SyncTransforms();
+
+        Debug.Log($"Reset marble to {respawnPosition}");
     }
 }
