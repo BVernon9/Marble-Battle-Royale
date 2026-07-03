@@ -32,11 +32,14 @@ public class GameHUD : MonoBehaviour
 
             case GameState.InProgress:
                 int elapsedSeconds = Mathf.FloorToInt(GameManager.Instance.RoundElapsedTime);
-                timeText.text = $"Time: {elapsedSeconds}s";
+                int minutes = elapsedSeconds / 60;
+                int seconds = elapsedSeconds % 60;
+
+                timeText.text = $"Time: {minutes:00}:{seconds:00}";
                 break;
 
             case GameState.RoundOver:
-                timeText.text = "Press R to Restart";
+                timeText.text = "R to Restart";
                 break;
         }
     }
