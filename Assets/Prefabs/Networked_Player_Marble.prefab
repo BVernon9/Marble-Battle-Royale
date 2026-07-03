@@ -16,7 +16,7 @@ GameObject:
   - component: {fileID: 8940011835392225725}
   - component: {fileID: 1656690149996458234}
   - component: {fileID: 4854091063392476894}
-  - component: {fileID: 5820108082622784968}
+  - component: {fileID: -6212502544267641378}
   m_Layer: 0
   m_Name: Networked_Player_Marble
   m_TagString: Untagged
@@ -191,16 +191,16 @@ MonoBehaviour:
   NetworkedBehaviours:
   - {fileID: 8940011835392225725}
   - {fileID: 1656690149996458234}
-  - {fileID: 5820108082622784968}
+  - {fileID: -6212502544267641378}
   ForceRemoteRenderTimeframe: 0
---- !u!114 &5820108082622784968
+--- !u!114 &-6212502544267641378
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8420429318443419037}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 158639473, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 

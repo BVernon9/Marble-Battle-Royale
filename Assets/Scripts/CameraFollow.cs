@@ -2,25 +2,23 @@ using UnityEngine;
 
 public class CameraFollow : MonoBehaviour
 {
-    [SerializeField] private Transform target;
-    [SerializeField] private Vector3 offset = new Vector3(0f, 8f, -10f);
-    [SerializeField] private float smoothSpeed = 5f;
+    [SerializeField] private Vector3 offset = new Vector3(0f, 6f, -8f);
+
+    private Rigidbody targetRigidbody;
 
     public void SetTarget(Transform newTarget)
     {
-        target = newTarget;
+        targetRigidbody = newTarget.GetComponent<Rigidbody>();
     }
 
     private void LateUpdate()
     {
-        if (target == null)
+        if (targetRigidbody == null)
         {
             return;
         }
 
-        Vector3 desiredPosition = target.position + offset;
-        transform.position = Vector3.Lerp(transform.position, desiredPosition, smoothSpeed * Time.deltaTime);
-
-        transform.LookAt(target);
+        transform.position = targetRigidbody.position + offset;
+        transform.LookAt(targetRigidbody.position);
     }
 }
