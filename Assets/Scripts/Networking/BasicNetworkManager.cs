@@ -44,14 +44,21 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         if (runner.IsServer)
         {
-            Vector3 spawnPosition = new Vector3(player.RawEncoded * 2,1,0);
+                Vector3 spawnPosition = new Vector3(player.RawEncoded * 2,1,0);
 
-            runner.Spawn(
+            NetworkObject spawnedPlayer = runner.Spawn(
                 playerPrefab,
                 spawnPosition,
                 Quaternion.identity,
                 player
             );
+
+            MarbleReset marbleReset = spawnedPlayer.GetComponent<MarbleReset>();
+
+            if (marbleReset != null)
+            {
+                marbleReset.SetPlayerNumber(player.RawEncoded);
+            }
         }
     }
 

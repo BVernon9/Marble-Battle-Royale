@@ -5,6 +5,22 @@ public class MarbleReset : NetworkBehaviour
 {
     [SerializeField] private float fallYLevel = -5f;
     [SerializeField] private Vector3 respawnPosition = new Vector3(0f, 1f, 0f);
+    public int PlayerNumber { get; private set; } = -1;
+
+    public string PlayerLabel
+    {
+        get { return $"Player {PlayerNumber}"; }
+    }
+
+    public bool IsEliminated
+    {
+        get { return isEliminated; }
+    }
+
+    public void SetPlayerNumber(int playerNumber)
+    {
+        PlayerNumber = playerNumber;
+    }
 
     private Rigidbody rb;
     private bool isEliminated = false;

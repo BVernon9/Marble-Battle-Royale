@@ -5,6 +5,8 @@ public class GameHUD : MonoBehaviour
 {
     [SerializeField] private TextMeshProUGUI infoText;  
     [SerializeField] private TextMeshProUGUI timeText;
+    [SerializeField] private GameObject roundOverPanel;
+    [SerializeField] private TextMeshProUGUI roundOverText;
 
     private void Update()
     {
@@ -15,6 +17,7 @@ public class GameHUD : MonoBehaviour
 
         UpdateInfoText();
         UpdateTimeText();
+        UpdateRoundOverPanel();
     }
 
     private void UpdateTimeText()
@@ -39,7 +42,7 @@ public class GameHUD : MonoBehaviour
                 break;
 
             case GameState.RoundOver:
-                timeText.text = "R to Restart";
+                timeText.text = "Round Over";
                 break;
         }
     }
@@ -49,5 +52,19 @@ public class GameHUD : MonoBehaviour
             $"Players: {GameManager.Instance.PlayersRemaining}\n" +
             $"State: {GameManager.Instance.CurrentState}\n" +
             "Objective: Knock opponents off";
+    }
+
+    private void UpdateRoundOverPanel()
+    {
+        bool isRoundOver = GameManager.Instance.CurrentState == GameState.RoundOver;
+
+        roundOverPanel.SetActive(isRoundOver);
+
+        if (isRoundOver)
+        {
+            roundOverText.text =
+                $"{GameManager.Instance.RoundResultMessage}\n" +
+                "Press R to Restart";
+        }
     }
 }

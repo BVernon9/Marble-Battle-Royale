@@ -8,6 +8,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private int playersRemaining = 0;
     public float RoundElapsedTime { get; private set; }
     public float CountdownTimeRemaining { get; private set; }  
+    public string RoundResultMessage { get; private set; } = "";
 
     public int PlayersRemaining
     {
@@ -70,9 +71,18 @@ public class GameManager : MonoBehaviour
         {
             return;
         }
+        RoundResultMessage = "";
         RoundElapsedTime = 0f;
         SetPlayersRemaining(CountMarbles());
         StartCoroutine(CountdownRoutine());
+
+        int marbleCount = CountMarbles();
+
+        if (marbleCount == 0)
+        {
+            Debug.Log("Cannot start round: no marbles have spawned yet.");
+            return;
+        }
     }
 
     private IEnumerator CountdownRoutine()
@@ -117,6 +127,32 @@ public class GameManager : MonoBehaviour
     private void EndRound()
     {
         SetState(GameState.RoundOver);
+
+        MarbleReset winner = FindWinner();
+
+        if (winner != null)
+        {
+            RoundResultMessage = $"Winner: {winner.PlayerLabel}";
+        }
+        else
+        {
+            RoundResultMessage = "Winner: Unknown";
+        }
+    }
+
+    private MarbleReset FindWinner()
+    {
+        MarbleReset[] marbles = FindObjectsByType<MarbleReset>(FindObjectsSortMode.None);
+
+        foreach (MarbleReset marble in marbles)
+        {
+            if (!marble.IsEliminated)
+            {
+                return marble;
+            }
+        }
+
+        return null;
     }
 
     private void RestartRound()
