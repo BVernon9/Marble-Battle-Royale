@@ -71,18 +71,19 @@ public class GameManager : MonoBehaviour
         {
             return;
         }
+        
+        int marbleCount = CountMarbles();
+
+        if (marbleCount < 2)
+        {
+            Debug.Log("Cannot start round: waiting for at least 2 marbles.");
+            return;
+        }
+
         RoundResultMessage = "";
         RoundElapsedTime = 0f;
         SetPlayersRemaining(CountMarbles());
         StartCoroutine(CountdownRoutine());
-
-        int marbleCount = CountMarbles();
-
-        if (marbleCount == 0)
-        {
-            Debug.Log("Cannot start round: no marbles have spawned yet.");
-            return;
-        }
     }
 
     private IEnumerator CountdownRoutine()

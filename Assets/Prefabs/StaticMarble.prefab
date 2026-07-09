@@ -13,10 +13,11 @@ GameObject:
   - component: {fileID: 6235935577949462719}
   - component: {fileID: 2732393145581644075}
   - component: {fileID: 5253104096672233443}
-  - component: {fileID: 8940011835392225725}
   - component: {fileID: 1656690149996458234}
+  - component: {fileID: 4854091063392476894}
+  - component: {fileID: -6268022039370559138}
   m_Layer: 0
-  m_Name: Player_Marble
+  m_Name: StaticMarble
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -70,7 +71,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: eb2fc766898512c4988d08d1a965c936, type: 2}
+  - {fileID: 2100000, guid: bff707acc8b119d419389347a987f54c, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -124,7 +125,7 @@ Rigidbody:
   m_GameObject: {fileID: 8420429318443419037}
   serializedVersion: 5
   m_Mass: 1
-  m_LinearDamping: 0.2
+  m_LinearDamping: 0
   m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
@@ -142,20 +143,6 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!114 &8940011835392225725
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8420429318443419037}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 01103df3c4f4ea340bf3630451dbc538, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MarbleMovement
-  moveForce: 12
-  maxSpeed: 8
 --- !u!114 &1656690149996458234
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -170,3 +157,46 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MarbleReset
   fallYLevel: -5
   respawnPosition: {x: 0, y: 1, z: 0}
+--- !u!114 &4854091063392476894
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8420429318443419037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 4157716486
+  ObjectInterest: 1
+  Flags: 262145
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 1656690149996458234}
+  - {fileID: -6268022039370559138}
+  ForceRemoteRenderTimeframe: 0
+--- !u!114 &-6268022039370559138
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8420429318443419037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a591d221a634417e9827eb58e17de84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Addons.Physics::Fusion.Addons.Physics.NetworkRigidbody3D
+  _stateAuthorityChangeErrorCorrectionDelta: 0
+  SyncScale: 0
+  SyncParent: 1
+  _interpolationTarget: {fileID: 0}
+  UsePreciseRotation: 0
+  UseRenderSleepThresholds: 1
+  RenderThresholds:
+    UseEnergy: 1
+    Position: 0.01
+    Rotation: 0.01
+    Scale: 0.01

@@ -5,11 +5,20 @@ public class MarbleReset : NetworkBehaviour
 {
     [SerializeField] private float fallYLevel = -5f;
     [SerializeField] private Vector3 respawnPosition = new Vector3(0f, 1f, 0f);
+    [SerializeField] private string fallbackPlayerLabel = "Static Marble";
     public int PlayerNumber { get; private set; } = -1;
 
     public string PlayerLabel
     {
-        get { return $"Player {PlayerNumber}"; }
+        get
+        {
+            if (PlayerNumber > 0)
+            {
+                return $"Player {PlayerNumber}";
+            }
+
+            return fallbackPlayerLabel;
+        }
     }
 
     public bool IsEliminated
@@ -67,6 +76,12 @@ public class MarbleReset : NetworkBehaviour
 
     public void ResetForNewRound()
     {
+        if (Object == null)
+        {
+            ApplyReset();
+            return;
+        }
+
         if (!Object.HasStateAuthority)
         {
             Debug.Log($"Reset ignored. No state authority on {gameObject.name}");
