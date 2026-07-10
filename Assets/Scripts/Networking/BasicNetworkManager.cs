@@ -13,6 +13,8 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     private bool aiMarblesSpawned = false;
     private NetworkRunner runner;
+    private int nextPlayerDisplayNumber = 1;
+    private int nextAIDisplayNumber = 1;
 
     private async void Start()
     {
@@ -60,8 +62,12 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
             if (marbleReset != null)
             {
+                int playerDisplayNumber = nextPlayerDisplayNumber;
+
                 marbleReset.SetPlayerNumber(player.RawEncoded);
-                marbleReset.SetPlayerLabel($"Player {player.RawEncoded}");
+                marbleReset.SetPlayerLabel($"Player {playerDisplayNumber}");
+
+                nextPlayerDisplayNumber++;
             }
 
             SpawnAIMarbles(runner);
@@ -118,12 +124,15 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
             if (marbleReset != null)
             {
-                marbleReset.SetPlayerNumber(100 + i);
-                marbleReset.SetPlayerLabel($"AI {i + 1}");
-            }
+                int aiDisplayNumber = nextAIDisplayNumber;
 
-            aiMarblesSpawned = true;
+                marbleReset.SetPlayerNumber(aiDisplayNumber);
+                marbleReset.SetPlayerLabel($"AI {aiDisplayNumber}");
+
+                nextAIDisplayNumber++;
+            }
         }
+        aiMarblesSpawned = true;
     }
 
     public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
