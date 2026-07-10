@@ -61,6 +61,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
             if (marbleReset != null)
             {
                 marbleReset.SetPlayerNumber(player.RawEncoded);
+                marbleReset.SetPlayerLabel($"Player {player.RawEncoded}");
             }
 
             SpawnAIMarbles(runner);
@@ -117,7 +118,8 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
             if (marbleReset != null)
             {
-                marbleReset.SetPlayerNumber(100 + i);   
+                marbleReset.SetPlayerNumber(100 + i);
+                marbleReset.SetPlayerLabel($"AI {i + 1}");
             }
 
             aiMarblesSpawned = true;

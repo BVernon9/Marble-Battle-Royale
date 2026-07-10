@@ -58,6 +58,11 @@ public class AIMovement : NetworkBehaviour
             return;
         }
 
+        if (nearestDistance < stoppingDistance)
+        {
+            return;
+        }
+
         Vector3 direction = nearestMarble.transform.position - transform.position;
         direction.y = 0f;
         direction = direction.normalized;

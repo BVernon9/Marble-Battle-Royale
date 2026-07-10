@@ -5,20 +5,17 @@ public class MarbleReset : NetworkBehaviour
 {
     [SerializeField] private float fallYLevel = -5f;
     [SerializeField] private Vector3 respawnPosition = new Vector3(0f, 1f, 0f);
-    [SerializeField] private string fallbackPlayerLabel = "Static Marble";
+    [SerializeField] private string displayLabel = "Marble";
     public int PlayerNumber { get; private set; } = -1;
 
     public string PlayerLabel
     {
-        get
-        {
-            if (PlayerNumber > 0)
-            {
-                return $"Player {PlayerNumber}";
-            }
+        get {return displayLabel; }
+    }
 
-            return fallbackPlayerLabel;
-        }
+    public void SetPlayerLabel(string label)
+    {
+        displayLabel = label;
     }
 
     public bool IsEliminated
