@@ -8,7 +8,10 @@ using System.Collections.Generic;
 public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 {
     [SerializeField] private NetworkObject playerPrefab;
+    [SerializeField] private NetworkObject aiPrefab;
+    [SerializeField] private int aiCount = 1;
 
+    private bool aiMarblesSpawned = false;
     private NetworkRunner runner;
 
     private async void Start()
@@ -59,6 +62,8 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
             {
                 marbleReset.SetPlayerNumber(player.RawEncoded);
             }
+
+            SpawnAIMarbles(runner);
         }
     }
 
@@ -89,6 +94,34 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         };
 
         input.Set(inputData);
+    }
+
+    private void SpawnAIMarbles(NetworkRunner runner)
+    {
+        if (aiMarblesSpawned)
+        {
+            return;
+        }
+
+        for (int i = 0; i < aiCount; i++)
+        {
+            Vector3 aiSpawnPosition = new Vector3(4f + (i*2f), 1f, i*1f);
+
+            NetworkObject spawnedAI = runner.Spawn(
+                aiPrefab,
+                aiSpawnPosition,
+                Quaternion.identity
+            );
+
+            MarbleReset marbleReset = spawnedAI.GetComponent<MarbleReset>();
+
+            if (marbleReset != null)
+            {
+                marbleReset.SetPlayerNumber(100 + i);   
+            }
+
+            aiMarblesSpawned = true;
+        }
     }
 
     public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
