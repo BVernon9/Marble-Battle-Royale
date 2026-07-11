@@ -37,6 +37,11 @@ public class MarbleReset : NetworkBehaviour
         rb = GetComponent<Rigidbody>();
     }
 
+    public void SetRespawnPosition(Vector3 newRespawnPosition)
+    {
+        respawnPosition = newRespawnPosition;
+    }
+
     public override void FixedUpdateNetwork()
     {
         if (!Object.HasStateAuthority)

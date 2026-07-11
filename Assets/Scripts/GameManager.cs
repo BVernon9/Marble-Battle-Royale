@@ -158,8 +158,12 @@ public class GameManager : MonoBehaviour
 
     private void RestartRound()
     {
-        MarbleReset[] marbles = FindObjectsByType<MarbleReset>(FindObjectsSortMode.None);
+        if (BasicNetworkManager.Instance != null)
+        {
+            BasicNetworkManager.Instance.RandomiseMarbleRespawns();
+        }
 
+        MarbleReset[] marbles = FindObjectsByType<MarbleReset>(FindObjectsSortMode.None);
         foreach (MarbleReset marble in marbles)
         {
             marble.ResetForNewRound();

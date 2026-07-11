@@ -24,6 +24,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     private NetworkRunner runner;
     private int nextPlayerDisplayNumber = 1;
     private int nextAIDisplayNumber = 1;
+    public static BasicNetworkManager Instance { get; private set; }
 
     private async void Start()
     {
@@ -75,6 +76,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
                 marbleReset.SetPlayerNumber(player.RawEncoded);
                 marbleReset.SetPlayerLabel($"Player {playerDisplayNumber}");
+                marbleReset.SetRespawnPosition(spawnPosition);
 
                 nextPlayerDisplayNumber++;
             }
@@ -137,6 +139,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
                 marbleReset.SetPlayerNumber(aiDisplayNumber);
                 marbleReset.SetPlayerLabel($"AI {aiDisplayNumber}");
+                marbleReset.SetRespawnPosition(aiSpawnPosition);
 
                 nextAIDisplayNumber++;
             }
@@ -186,6 +189,17 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         return true;
     }
 
+    public void RandomiseMarbleRespawns()
+    {
+        MarbleReset[] marbles = FindObjectsByType<MarbleReset>(FindObjectsSortMode.None);
+
+        foreach (MarbleReset marble in marbles)
+        {
+            Vector3 newSpawnPosition = GetRandomSpawnPosition();
+            marble.SetRespawnPosition(newSpawnPosition);
+        }
+    }
+
     public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
 
     public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason) { }
@@ -217,4 +231,9 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     public void OnReliableDataReceived(NetworkRunner runner, PlayerRef player, ReliableKey key, System.ArraySegment<byte> data) { }
 
     public void OnReliableDataProgress(NetworkRunner runner, PlayerRef player, ReliableKey key, float progress) { }
+
+    private void Awake()
+    {
+        Instance = this;
+    }
 }
