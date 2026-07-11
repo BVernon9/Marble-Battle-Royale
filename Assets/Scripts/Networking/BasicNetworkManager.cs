@@ -10,11 +10,24 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     [SerializeField] private NetworkObject playerPrefab;
     [SerializeField] private NetworkObject aiPrefab;
     [SerializeField] private int aiCount = 1;
+    [SerializeField] private float minSpawnDistance = 2f;
+    [SerializeField] private Transform northWall;
+    [SerializeField] private Transform southWall;
+    [SerializeField] private Transform eastWall;
+    [SerializeField] private Transform westWall;
+
+    [SerializeField] private float spawnY = 5f;
+    [SerializeField] private float wallPadding = 1.5f;
 
     private bool aiMarblesSpawned = false;
     private NetworkRunner runner;
     private int nextPlayerDisplayNumber = 1;
     private int nextAIDisplayNumber = 1;
+
+    float minX = westWall.position.x + wallPadding;
+    float maxX = eastWall.position.x - wallPadding;
+    float minZ = southWall.position.z + wallPadding;
+    float maxZ = northWall.position.z - wallPadding;
 
     private async void Start()
     {
@@ -49,7 +62,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         if (runner.IsServer)
         {
-                Vector3 spawnPosition = new Vector3(player.RawEncoded * 2,1,0);
+                Vector3 spawnPosition = GetRandomSpawnPosition();
 
             NetworkObject spawnedPlayer = runner.Spawn(
                 playerPrefab,
@@ -112,7 +125,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         for (int i = 0; i < aiCount; i++)
         {
-            Vector3 aiSpawnPosition = new Vector3(4f + (i*2f), 1f, i*1f);
+            Vector3 aiSpawnPosition = GetRandomSpawnPosition();
 
             NetworkObject spawnedAI = runner.Spawn(
                 aiPrefab,
@@ -133,6 +146,16 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
             }
         }
         aiMarblesSpawned = true;
+    }
+
+    private Vector3 GetRandomSpawnPosition() 
+    {
+        //choose random x between min x and max x
+        float randomX = Random.Range(minX, maxX);
+        float randomZ = Random.Range(minZ, maxZ);
+        //y stays the same
+        //return
+        return new Vector3(randomX, spawnY, randomZ);
     }
 
     public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
