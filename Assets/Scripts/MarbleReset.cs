@@ -142,3 +142,4 @@ public class MarbleReset : NetworkBehaviour
 
         preRoundLockApplied = shouldLock;
     }
+}
