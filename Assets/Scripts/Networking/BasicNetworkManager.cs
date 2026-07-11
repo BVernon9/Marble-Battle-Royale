@@ -11,6 +11,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     [SerializeField] private NetworkObject aiPrefab;
     [SerializeField] private int aiCount = 1;
     [SerializeField] private float minSpawnDistance = 2f;
+    [SerializeField] private int maxSpawnAttempts = 20;
     [SerializeField] private Transform northWall;
     [SerializeField] private Transform southWall;
     [SerializeField] private Transform eastWall;
@@ -23,11 +24,6 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     private NetworkRunner runner;
     private int nextPlayerDisplayNumber = 1;
     private int nextAIDisplayNumber = 1;
-
-    float minX = westWall.position.x + wallPadding;
-    float maxX = eastWall.position.x - wallPadding;
-    float minZ = southWall.position.z + wallPadding;
-    float maxZ = northWall.position.z - wallPadding;
 
     private async void Start()
     {
@@ -150,12 +146,44 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     private Vector3 GetRandomSpawnPosition() 
     {
-        //choose random x between min x and max x
-        float randomX = Random.Range(minX, maxX);
-        float randomZ = Random.Range(minZ, maxZ);
-        //y stays the same
-        //return
-        return new Vector3(randomX, spawnY, randomZ);
+        Vector3 candidatePosition = Vector3.zero;
+        float minX = westWall.position.x + wallPadding;
+        float maxX = eastWall.position.x - wallPadding;
+        float minZ = southWall.position.z + wallPadding;
+        float maxZ = northWall.position.z - wallPadding;
+
+        for (int attempt = 0; attempt < maxSpawnAttempts; attempt++)
+        {
+            //choose random x between min x and max x
+            float randomX = Random.Range(minX, maxX);
+            float randomZ = Random.Range(minZ, maxZ);
+
+            candidatePosition = new Vector3(randomX, spawnY, randomZ);
+
+            if (IsSpawnPositionValid(candidatePosition))
+            {
+                return candidatePosition;
+            }
+        }
+        Debug.LogWarning("Could not find a clear spawn position. Using last generated position.");
+        return candidatePosition;
+    }
+
+    private bool IsSpawnPositionValid(Vector3 candidatePosition)
+    {
+        MarbleReset[] existingMarbles = FindObjectsByType<MarbleReset>(FindObjectsSortMode.None);
+
+        foreach (MarbleReset marble in existingMarbles)
+        {
+            float distance = Vector3.Distance(candidatePosition, marble.transform.position);
+
+            if (distance < minSpawnDistance)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
