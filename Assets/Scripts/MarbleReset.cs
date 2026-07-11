@@ -7,6 +7,8 @@ public class MarbleReset : NetworkBehaviour
     [SerializeField] private Vector3 respawnPosition = new Vector3(0f, 1f, 0f);
     [SerializeField] private string displayLabel = "Marble";
     public int PlayerNumber { get; private set; } = -1;
+    private RigidbodyConstraints defaultConstraints;
+    private bool preRoundLockApplied = false;
 
     public string PlayerLabel
     {
@@ -35,6 +37,7 @@ public class MarbleReset : NetworkBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        defaultConstraints = rb.constraints;
     }
 
     public void SetRespawnPosition(Vector3 newRespawnPosition)
@@ -54,6 +57,12 @@ public class MarbleReset : NetworkBehaviour
             ApplyReset();
             resetRequested = false;
             return;
+        }
+
+        if (GameManager.Instance != null)
+        {
+            bool shouldLock = GameManager.Instance.CurrentState != GameState.InProgress;
+            SetPreRoundLock(shouldLock);
         }
 
         if (!isEliminated && transform.position.y < fallYLevel)
@@ -110,4 +119,26 @@ public class MarbleReset : NetworkBehaviour
 
         Debug.Log($"Reset marble to {respawnPosition}");
     }
-}
+
+    private void SetPreRoundLock(bool shouldLock)
+    {
+        if (shouldLock == preRoundLockApplied)
+        {
+            return;
+        }
+
+        if (shouldLock)
+        {
+            rb.constraints =
+                RigidbodyConstraints.FreezePositionX |
+                RigidbodyConstraints.FreezePositionZ |
+                RigidbodyConstraints.FreezeRotationX |
+                RigidbodyConstraints.FreezeRotationZ;
+        }
+        else
+        {
+            rb.constraints = defaultConstraints;
+        }
+
+        preRoundLockApplied = shouldLock;
+    }
