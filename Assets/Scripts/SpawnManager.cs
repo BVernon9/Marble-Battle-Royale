@@ -48,9 +48,9 @@ public class SpawnManager : MonoBehaviour
 
     private bool IsSpawnPositionValid(Vector3 candidatePosition)
     {
-        MarbleReset[] existingMarbles = FindObjectsByType<MarbleReset>(FindObjectsSortMode.None);
+        MarbleRoundState[] existingMarbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
 
-        foreach (MarbleReset marble in existingMarbles)
+        foreach (MarbleRoundState marble in existingMarbles)
         {
             Vector2 candidateXZ = new Vector2(candidatePosition.x, candidatePosition.z);
             Vector2 marbleXZ = new Vector2(marble.transform.position.x, marble.transform.position.z);
@@ -68,9 +68,9 @@ public class SpawnManager : MonoBehaviour
 
     public void RandomiseMarbleRespawns()
     {
-        MarbleReset[] marbles = FindObjectsByType<MarbleReset>(FindObjectsSortMode.None);
+        MarbleRoundState[] marbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
 
-        foreach (MarbleReset marble in marbles)
+        foreach (MarbleRoundState marble in marbles)
         {
             Vector3 newSpawnPosition = GetRandomSpawnPosition();
             marble.SetRespawnPosition(newSpawnPosition);

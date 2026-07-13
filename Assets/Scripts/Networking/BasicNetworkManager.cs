@@ -67,7 +67,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
                 player
             );
 
-            MarbleReset marbleReset = spawnedPlayer.GetComponent<MarbleReset>();
+            MarbleRoundState marbleReset = spawnedPlayer.GetComponent<MarbleRoundState>();
 
             if (marbleReset != null)
             {
@@ -136,7 +136,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
                 Quaternion.identity
             );
 
-            MarbleReset marbleReset = spawnedAI.GetComponent<MarbleReset>();
+            MarbleRoundState marbleReset = spawnedAI.GetComponent<MarbleRoundState>();
 
             if (marbleReset != null)
             {

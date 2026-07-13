@@ -27,13 +27,13 @@ public class AIMovement : NetworkBehaviour
             }
 
         //find marbles
-        MarbleReset[] marbles = FindObjectsByType<MarbleReset>(FindObjectsSortMode.None);
+        MarbleRoundState[] marbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
 
         //loop through and find nearest marble
-        MarbleReset nearestMarble = null;
+        MarbleRoundState nearestMarble = null;
         float nearestDistance = Mathf.Infinity;
 
-        foreach (MarbleReset marble in marbles)
+        foreach (MarbleRoundState marble in marbles)
         {
             if (marble.gameObject == gameObject)
             {

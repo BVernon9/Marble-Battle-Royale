@@ -56,7 +56,7 @@ public class GameManager : MonoBehaviour
 
     private int CountMarbles()
     {
-        return FindObjectsByType<MarbleReset>(FindObjectsSortMode.None).Length;
+        return FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None).Length;
     }
 
     private void SetState(GameState newState)
@@ -129,7 +129,7 @@ public class GameManager : MonoBehaviour
     {
         SetState(GameState.RoundOver);
 
-        MarbleReset winner = FindWinner();
+        MarbleRoundState winner = FindWinner();
 
         if (winner != null)
         {
@@ -141,11 +141,11 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    private MarbleReset FindWinner()
+    private MarbleRoundState FindWinner()
     {
-        MarbleReset[] marbles = FindObjectsByType<MarbleReset>(FindObjectsSortMode.None);
+        MarbleRoundState[] marbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
 
-        foreach (MarbleReset marble in marbles)
+        foreach (MarbleRoundState marble in marbles)
         {
             if (!marble.IsEliminated)
             {
@@ -163,8 +163,8 @@ public class GameManager : MonoBehaviour
             SpawnManager.Instance.RandomiseMarbleRespawns();
         }
 
-        MarbleReset[] marbles = FindObjectsByType<MarbleReset>(FindObjectsSortMode.None);
-        foreach (MarbleReset marble in marbles)
+        MarbleRoundState[] marbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
+        foreach (MarbleRoundState marble in marbles)
         {
             marble.ResetForNewRound();
         }

@@ -1,11 +1,12 @@
 using UnityEngine;
 using Fusion;
 
-public class MarbleReset : NetworkBehaviour
+public class MarbleRoundState : NetworkBehaviour
 {
     [SerializeField] private float fallYLevel = -5f;
     [SerializeField] private Vector3 respawnPosition = new Vector3(0f, 1f, 0f);
     [SerializeField] private string displayLabel = "Marble";
+
     public int PlayerNumber { get; private set; } = -1;
     private RigidbodyConstraints defaultConstraints;
     private bool preRoundLockApplied = false;
