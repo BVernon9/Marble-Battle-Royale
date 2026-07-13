@@ -67,15 +67,15 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
                 player
             );
 
-            MarbleRoundState marbleReset = spawnedPlayer.GetComponent<MarbleRoundState>();
+            MarbleRoundState marbleState = spawnedPlayer.GetComponent<MarbleRoundState>();
 
-            if (marbleReset != null)
+            if (marbleState != null)
             {
                 int playerDisplayNumber = nextPlayerDisplayNumber;
 
-                marbleReset.SetPlayerNumber(player.RawEncoded);
-                marbleReset.SetPlayerLabel($"Player {playerDisplayNumber}");
-                marbleReset.SetRespawnPosition(spawnPosition);
+                marbleState.SetPlayerNumber(player.RawEncoded);
+                marbleState.SetPlayerLabel($"Player {playerDisplayNumber}");
+                marbleState.SetRespawnPosition(spawnPosition);
 
                 nextPlayerDisplayNumber++;
             }
@@ -136,15 +136,15 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
                 Quaternion.identity
             );
 
-            MarbleRoundState marbleReset = spawnedAI.GetComponent<MarbleRoundState>();
+            MarbleRoundState marbleState = spawnedAI.GetComponent<MarbleRoundState>();
 
-            if (marbleReset != null)
+            if (marbleState != null)
             {
                 int aiDisplayNumber = nextAIDisplayNumber;
 
-                marbleReset.SetPlayerNumber(aiDisplayNumber);
-                marbleReset.SetPlayerLabel($"AI {aiDisplayNumber}");
-                marbleReset.SetRespawnPosition(aiSpawnPosition);
+                marbleState.SetPlayerNumber(aiDisplayNumber);
+                marbleState.SetPlayerLabel($"AI {aiDisplayNumber}");
+                marbleState.SetRespawnPosition(aiSpawnPosition);
 
                 nextAIDisplayNumber++;
             }
