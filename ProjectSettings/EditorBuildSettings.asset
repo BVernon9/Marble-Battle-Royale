@@ -5,14 +5,11 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
-  - enabled: 0
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
-  - enabled: 0
-    path: Assets/Scenes/PhotonTestScene.unity
-    guid: d2c0598debfe20947bd3ed0491860ae0
   - enabled: 1
-    path: Assets/Scenes/NetworkedMarbleTestScene.unity
+    path: Assets/Scenes/Main Menu.unity
+    guid: 53602dce5a3e0df4689d87315eff869e
+  - enabled: 1
+    path: Assets/Scenes/MarbleGame.unity
     guid: 976228853c73f024eb9d22df4c135ae3
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
