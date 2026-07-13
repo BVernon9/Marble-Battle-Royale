@@ -158,9 +158,9 @@ public class GameManager : MonoBehaviour
 
     private void RestartRound()
     {
-        if (BasicNetworkManager.Instance != null)
+        if (SpawnManager.Instance != null)
         {
-            BasicNetworkManager.Instance.RandomiseMarbleRespawns();
+            SpawnManager.Instance.RandomiseMarbleRespawns();
         }
 
         MarbleReset[] marbles = FindObjectsByType<MarbleReset>(FindObjectsSortMode.None);

@@ -10,15 +10,6 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     [SerializeField] private NetworkObject playerPrefab;
     [SerializeField] private NetworkObject aiPrefab;
     [SerializeField] private int aiCount = 1;
-    [SerializeField] private float minSpawnDistance = 2f;
-    [SerializeField] private int maxSpawnAttempts = 20;
-    [SerializeField] private Transform northWall;
-    [SerializeField] private Transform southWall;
-    [SerializeField] private Transform eastWall;
-    [SerializeField] private Transform westWall;
-
-    [SerializeField] private float spawnY = 5f;
-    [SerializeField] private float wallPadding = 1.5f;
 
     private bool aiMarblesSpawned = false;
     private NetworkRunner runner;
@@ -59,7 +50,13 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         if (runner.IsServer)
         {
-                Vector3 spawnPosition = GetRandomSpawnPosition();
+            if (SpawnManager.Instance == null)
+            {
+                Debug.LogError("Cannot spawn player: SpawnManager instance is missing.");
+                return;
+            }
+
+            Vector3 spawnPosition = SpawnManager.Instance.GetRandomSpawnPosition();
 
             NetworkObject spawnedPlayer = runner.Spawn(
                 playerPrefab,
@@ -123,7 +120,15 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         for (int i = 0; i < aiCount; i++)
         {
-            Vector3 aiSpawnPosition = GetRandomSpawnPosition();
+            if (SpawnManager.Instance == null)
+            {
+                Debug.LogError("Cannot spawn player: SpawnManager instance is missing.");
+                return;
+            }
+
+            Vector3 spawnPosition = SpawnManager.Instance.GetRandomSpawnPosition();
+
+            Vector3 aiSpawnPosition = SpawnManager.Instance.GetRandomSpawnPosition();
 
             NetworkObject spawnedAI = runner.Spawn(
                 aiPrefab,
@@ -145,59 +150,6 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
             }
         }
         aiMarblesSpawned = true;
-    }
-
-    private Vector3 GetRandomSpawnPosition() 
-    {
-        Vector3 candidatePosition = Vector3.zero;
-        float minX = westWall.position.x + wallPadding;
-        float maxX = eastWall.position.x - wallPadding;
-        float minZ = southWall.position.z + wallPadding;
-        float maxZ = northWall.position.z - wallPadding;
-
-        for (int attempt = 0; attempt < maxSpawnAttempts; attempt++)
-        {
-            //choose random x between min x and max x
-            float randomX = Random.Range(minX, maxX);
-            float randomZ = Random.Range(minZ, maxZ);
-
-            candidatePosition = new Vector3(randomX, spawnY, randomZ);
-
-            if (IsSpawnPositionValid(candidatePosition))
-            {
-                return candidatePosition;
-            }
-        }
-        Debug.LogWarning("Could not find a clear spawn position. Using last generated position.");
-        return candidatePosition;
-    }
-
-    private bool IsSpawnPositionValid(Vector3 candidatePosition)
-    {
-        MarbleReset[] existingMarbles = FindObjectsByType<MarbleReset>(FindObjectsSortMode.None);
-
-        foreach (MarbleReset marble in existingMarbles)
-        {
-            float distance = Vector3.Distance(candidatePosition, marble.transform.position);
-
-            if (distance < minSpawnDistance)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    public void RandomiseMarbleRespawns()
-    {
-        MarbleReset[] marbles = FindObjectsByType<MarbleReset>(FindObjectsSortMode.None);
-
-        foreach (MarbleReset marble in marbles)
-        {
-            Vector3 newSpawnPosition = GetRandomSpawnPosition();
-            marble.SetRespawnPosition(newSpawnPosition);
-        }
     }
 
     public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
@@ -231,9 +183,4 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     public void OnReliableDataReceived(NetworkRunner runner, PlayerRef player, ReliableKey key, System.ArraySegment<byte> data) { }
 
     public void OnReliableDataProgress(NetworkRunner runner, PlayerRef player, ReliableKey key, float progress) { }
-
-    private void Awake()
-    {
-        Instance = this;
-    }
 }
