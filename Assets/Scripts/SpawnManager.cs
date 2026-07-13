@@ -2,20 +2,27 @@ using UnityEngine;
 
 public class SpawnManager : MonoBehaviour
 {
-    [SerializeField] private float minSpawnDistance = 2f;
-    [SerializeField] private int maxSpawnAttempts = 20;
+    [Header("Spawn Bounds")]
     [SerializeField] private Transform northWall;
     [SerializeField] private Transform southWall;
     [SerializeField] private Transform eastWall;
     [SerializeField] private Transform westWall;
 
+    [Header("Spawn Settings")]
     [SerializeField] private float spawnY = 5f;
     [SerializeField] private float wallPadding = 1.5f;
+    [SerializeField] private float minSpawnDistance = 2f;
+    [SerializeField] private int maxSpawnAttempts = 20;
 
     public static SpawnManager Instance { get; private set; }
 
     public Vector3 GetRandomSpawnPosition() 
     {
+        if (northWall == null || southWall == null || eastWall == null || westWall == null)
+        {
+            Debug.LogError("SpawnManager is missing one or more wall references.");
+            return Vector3.zero;
+        }
         Vector3 candidatePosition = Vector3.zero;
         float minX = westWall.position.x + wallPadding;
         float maxX = eastWall.position.x - wallPadding;
@@ -45,7 +52,10 @@ public class SpawnManager : MonoBehaviour
 
         foreach (MarbleReset marble in existingMarbles)
         {
-            float distance = Vector3.Distance(candidatePosition, marble.transform.position);
+            Vector2 candidateXZ = new Vector2(candidatePosition.x, candidatePosition.z);
+            Vector2 marbleXZ = new Vector2(marble.transform.position.x, marble.transform.position.z);
+
+            float distance = Vector2.Distance(candidateXZ, marbleXZ);
 
             if (distance < minSpawnDistance)
             {

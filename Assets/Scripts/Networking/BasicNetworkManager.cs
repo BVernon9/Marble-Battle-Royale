@@ -7,15 +7,17 @@ using System.Collections.Generic;
 
 public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 {
+    [Header("Prefabs")]
     [SerializeField] private NetworkObject playerPrefab;
     [SerializeField] private NetworkObject aiPrefab;
+
+    [Header("AI Settings")]
     [SerializeField] private int aiCount = 1;
 
     private bool aiMarblesSpawned = false;
     private NetworkRunner runner;
     private int nextPlayerDisplayNumber = 1;
     private int nextAIDisplayNumber = 1;
-    public static BasicNetworkManager Instance { get; private set; }
 
     private async void Start()
     {
@@ -125,8 +127,6 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
                 Debug.LogError("Cannot spawn player: SpawnManager instance is missing.");
                 return;
             }
-
-            Vector3 spawnPosition = SpawnManager.Instance.GetRandomSpawnPosition();
 
             Vector3 aiSpawnPosition = SpawnManager.Instance.GetRandomSpawnPosition();
 
