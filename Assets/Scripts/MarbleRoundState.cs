@@ -60,28 +60,37 @@ public class MarbleRoundState : NetworkBehaviour
             return;
         }
 
-        if (GameManager.Instance != null)
+        if (GameManager.Instance == null || !GameManager.Instance.IsReady)
         {
-            bool shouldLock = GameManager.Instance.CurrentState != GameState.InProgress;
-            SetPreRoundLock(shouldLock);
+            return;
+        }
+
+        bool isRoundInProgress = GameManager.Instance.CurrentState == GameState.InProgress;
+
+        SetPreRoundLock(!isRoundInProgress);
+
+        if (!isRoundInProgress)
+        {
+            return;
         }
 
         if (!isEliminated && transform.position.y < fallYLevel)
         {
             isEliminated = true;
 
-            if (GameManager.Instance != null)
-            {
-                GameManager.Instance.PlayerEliminated();
-            }
+            GameManager.Instance.PlayerEliminated();
 
             EliminateMarble();
         }
     }
+
     private void EliminateMarble()
     {
-        rb.linearVelocity = Vector3.zero;
-        rb.angularVelocity = Vector3.zero;
+        if (!rb.isKinematic)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
 
         rb.isKinematic = true;
     }

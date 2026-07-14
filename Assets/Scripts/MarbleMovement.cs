@@ -34,7 +34,12 @@ public class MarbleMovement : NetworkBehaviour
             return;
         }
 
-        if (GameManager.Instance == null || GameManager.Instance.CurrentState != GameState.InProgress)
+        if (GameManager.Instance == null || !GameManager.Instance.IsReady)
+        {
+            return;
+        }
+
+        if (GameManager.Instance.CurrentState != GameState.InProgress)
         {
             return;
         }

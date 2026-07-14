@@ -60,6 +60,10 @@ public class GameManager : NetworkBehaviour
 
     void Update()
     {
+        if (!IsReady || Object == null)
+        {
+            return;
+        }
 
         if (Keyboard.current == null)
         {

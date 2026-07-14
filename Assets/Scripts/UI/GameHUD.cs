@@ -8,6 +8,14 @@ public class GameHUD : MonoBehaviour
     [SerializeField] private GameObject roundOverPanel;
     [SerializeField] private TextMeshProUGUI roundOverText;
 
+    private void Awake()
+    {
+        if (roundOverPanel != null)
+        {
+            roundOverPanel.SetActive(false);
+        }
+    }
+
     private void Update()
     {
         if (GameManager.Instance == null || !GameManager.Instance.IsReady)
