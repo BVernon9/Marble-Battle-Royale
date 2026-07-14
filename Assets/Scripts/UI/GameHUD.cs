@@ -25,7 +25,8 @@ public class GameHUD : MonoBehaviour
         switch (GameManager.Instance.CurrentState)
         {
             case GameState.Waiting:
-                timeText.text = "Press C to Start";
+                bool isHost = BasicNetworkManager.Instance != null && BasicNetworkManager.Instance.IsServer;
+                timeText.text = isHost ? "Press C to Start" : "Waiting for host";
                 break;
 
             case GameState.Countdown:
@@ -62,9 +63,11 @@ public class GameHUD : MonoBehaviour
 
         if (isRoundOver)
         {
+            bool isHost = BasicNetworkManager.Instance != null && BasicNetworkManager.Instance.IsServer;
+
             roundOverText.text =
                 $"{GameManager.Instance.RoundResultMessage}\n" +
-                "Press R to Restart";
+                (isHost ? "Press R to Restart" : "Waiting for host to restart");
         }
     }
 }

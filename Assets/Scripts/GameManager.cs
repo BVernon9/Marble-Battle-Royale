@@ -14,6 +14,7 @@ public class GameManager : NetworkBehaviour
     [Networked] public int WinningPlayerNumber { get; private set; } = -1;
 
     public static GameManager Instance;
+    public string RoundResultMessage { get; private set; } = "";
 
     void Awake() {
         Instance = this;
@@ -105,6 +106,8 @@ public class GameManager : NetworkBehaviour
         {
             return;
         }
+
+        RoundResultMessage = "";
 
         int marbleCount = CountMarbles();
 
