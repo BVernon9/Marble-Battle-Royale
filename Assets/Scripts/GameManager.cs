@@ -14,7 +14,7 @@ public class GameManager : NetworkBehaviour
     [Networked] public int WinningPlayerNumber { get; private set; } = -1;
 
     public static GameManager Instance;
-    public string RoundResultMessage { get; private set; } = "";
+    public bool IsReady { get; private set; } = false;
 
     void Awake() {
         Instance = this;
@@ -28,7 +28,10 @@ public class GameManager : NetworkBehaviour
             CountdownTimeRemaining = 0f;
             RoundElapsedTime = 0f;
             PlayersRemaining = 0;
+            WinningPlayerNumber = -1;
         }
+
+        IsReady = true;
     }
 
     public override void FixedUpdateNetwork()
@@ -107,7 +110,7 @@ public class GameManager : NetworkBehaviour
             return;
         }
 
-        RoundResultMessage = "";
+        WinningPlayerNumber = -1;
 
         int marbleCount = CountMarbles();
 
@@ -123,7 +126,6 @@ public class GameManager : NetworkBehaviour
 
         SetState(GameState.Countdown);
     }
-
     public void SetPlayersRemaining(int playerCount)
     {
         if (!Object.HasStateAuthority)

@@ -10,7 +10,7 @@ public class GameHUD : MonoBehaviour
 
     private void Update()
     {
-        if (GameManager.Instance == null)
+        if (GameManager.Instance == null || !GameManager.Instance.IsReady)
         {
             return;
         }
@@ -66,8 +66,30 @@ public class GameHUD : MonoBehaviour
             bool isHost = BasicNetworkManager.Instance != null && BasicNetworkManager.Instance.IsServer;
 
             roundOverText.text =
-                $"{GameManager.Instance.RoundResultMessage}\n" +
+                $"{GetWinnerText()}\n" +
                 (isHost ? "Press R to Restart" : "Waiting for host to restart");
         }
+    }
+
+    private string GetWinnerText()
+    {
+        int winningPlayerNumber = GameManager.Instance.WinningPlayerNumber;
+
+        if (winningPlayerNumber < 0)
+        {
+            return "Winner: Unknown";
+        }
+
+        MarbleRoundState[] marbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
+
+        foreach (MarbleRoundState marble in marbles)
+        {
+            if (marble.PlayerNumber == winningPlayerNumber)
+            {
+                return $"Winner: {marble.PlayerLabel}";
+            }
+        }
+
+        return $"Winner: {winningPlayerNumber}";
     }
 }
