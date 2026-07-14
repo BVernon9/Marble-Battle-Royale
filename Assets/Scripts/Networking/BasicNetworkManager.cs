@@ -10,6 +10,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     [Header("Prefabs")]
     [SerializeField] private NetworkObject playerPrefab;
     [SerializeField] private NetworkObject aiPrefab;
+    [SerializeField] private NetworkObject gameManagerPrefab;
 
     [Header("AI Settings")]
     [SerializeField] private int aiCount = 1;
@@ -18,6 +19,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     private NetworkRunner runner;
     private int nextPlayerDisplayNumber = 1;
     private int nextAIDisplayNumber = 1;
+    private NetworkObject spawnedGameManager;
 
     public static BasicNetworkManager Instance { get; private set; }
 
@@ -38,6 +40,26 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     private async void Start()
     {
         await StartFusionSession();
+    }
+
+    private void SpawnGameManagerIfNeeded(NetworkRunner runner)
+    {
+        if (spawnedGameManager != null)
+        {
+            return;
+        }
+
+        if (gameManagerPrefab == null)
+        {
+            Debug.LogError("Cannot spawn GameManager: gameManagerPrefab is not assigned.");
+            return;
+        }
+
+        spawnedGameManager = runner.Spawn(
+            gameManagerPrefab,
+            Vector3.zero,
+            Quaternion.identity
+        );
     }
 
     private async Task StartFusionSession()
@@ -68,6 +90,8 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         if (runner.IsServer)
         {
+            SpawnGameManagerIfNeeded(runner);
+
             if (SpawnManager.Instance == null)
             {
                 Debug.LogError("Cannot spawn player: SpawnManager instance is missing.");
