@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using System.Collections;
 using Fusion;
 
 public class GameManager : NetworkBehaviour
@@ -13,10 +12,11 @@ public class GameManager : NetworkBehaviour
     [Networked] public int PlayersRemaining { get; private set; }
     [Networked] public int WinningPlayerNumber { get; private set; } = -1;
 
-    public static GameManager Instance;
     public bool IsReady { get; private set; } = false;
+    public static GameManager Instance { get; private set; }
 
-    void Awake() {
+    private void Awake()
+    {
         Instance = this;
     }
 
@@ -34,9 +34,14 @@ public class GameManager : NetworkBehaviour
         IsReady = true;
     }
 
+    private bool CanModifyState()
+    {
+        return IsReady && Object != null && Object.HasStateAuthority;
+    }
+
     public override void FixedUpdateNetwork()
     {
-        if (!Object.HasStateAuthority)
+        if (!CanModifyState())
         {
             return;
         }
@@ -93,7 +98,7 @@ public class GameManager : NetworkBehaviour
 
     private void SetState(GameState newState)
     {
-        if (!Object.HasStateAuthority)
+        if (!CanModifyState())
         {
             return;
         }
@@ -132,7 +137,7 @@ public class GameManager : NetworkBehaviour
     }
     public void SetPlayersRemaining(int playerCount)
     {
-        if (!Object.HasStateAuthority)
+        if (!CanModifyState())
         {
             return;
         }
@@ -143,7 +148,7 @@ public class GameManager : NetworkBehaviour
 
     public void PlayerEliminated()
     {
-        if (!Object.HasStateAuthority)
+        if (!CanModifyState())
         {
             return;
         }
@@ -195,7 +200,7 @@ public class GameManager : NetworkBehaviour
 
     private void RestartRound()
     {
-        if (!Object.HasStateAuthority)
+        if (!CanModifyState())
         {
             return;
         }
@@ -212,6 +217,11 @@ public class GameManager : NetworkBehaviour
         }
 
         Debug.Log($"Restarting round. Found {marbles.Length} marbles.");
+
+        WinningPlayerNumber = -1;
+        RoundElapsedTime = 0f;
+        CountdownTimeRemaining = 0f;
+
         SetPlayersRemaining(marbles.Length);
         SetState(GameState.Waiting);
     }

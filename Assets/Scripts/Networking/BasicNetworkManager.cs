@@ -31,6 +31,17 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         }
     }
 
+    private bool HasSpawnManager()
+    {
+        if (SpawnManager.Instance != null)
+        {
+            return true;
+        }
+
+        Debug.LogError("Cannot spawn marbles: SpawnManager instance is missing.");
+        return false;
+    }
+
     private void Awake()
     {
         Instance = this;
@@ -40,26 +51,6 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     private async void Start()
     {
         await StartFusionSession();
-    }
-
-    private void SpawnGameManagerIfNeeded(NetworkRunner runner)
-    {
-        if (spawnedGameManager != null)
-        {
-            return;
-        }
-
-        if (gameManagerPrefab == null)
-        {
-            Debug.LogError("Cannot spawn GameManager: gameManagerPrefab is not assigned.");
-            return;
-        }
-
-        spawnedGameManager = runner.Spawn(
-            gameManagerPrefab,
-            Vector3.zero,
-            Quaternion.identity
-        );
     }
 
     private async Task StartFusionSession()
@@ -92,9 +83,8 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         {
             SpawnGameManagerIfNeeded(runner);
 
-            if (SpawnManager.Instance == null)
+            if (!HasSpawnManager())
             {
-                Debug.LogError("Cannot spawn player: SpawnManager instance is missing.");
                 return;
             }
 
@@ -124,7 +114,64 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         }
     }
 
-    public void OnPlayerLeft(NetworkRunner runner, PlayerRef player) { }
+    private void SpawnGameManagerIfNeeded(NetworkRunner runner)
+    {
+        if (spawnedGameManager != null)
+        {
+            return;
+        }
+
+        if (gameManagerPrefab == null)
+        {
+            Debug.LogError("Cannot spawn GameManager: gameManagerPrefab is not assigned.");
+            return;
+        }
+
+        spawnedGameManager = runner.Spawn(
+            gameManagerPrefab,
+            Vector3.zero,
+            Quaternion.identity
+        );
+    }
+
+    private void SpawnAIMarbles(NetworkRunner runner)
+    {
+        if (aiMarblesSpawned)
+        {
+            return;
+        }
+
+        if (!HasSpawnManager())
+        {
+            return;
+        }
+
+        for (int i = 0; i < aiCount; i++)
+        {
+
+            Vector3 aiSpawnPosition = SpawnManager.Instance.GetRandomSpawnPosition();
+
+            NetworkObject spawnedAI = runner.Spawn(
+                aiPrefab,
+                aiSpawnPosition,
+                Quaternion.identity
+            );
+
+            MarbleRoundState marbleState = spawnedAI.GetComponent<MarbleRoundState>();
+
+            if (marbleState != null)
+            {
+                int aiDisplayNumber = nextAIDisplayNumber;
+
+                marbleState.SetPlayerNumber(aiDisplayNumber);
+                marbleState.SetPlayerLabel($"AI {aiDisplayNumber}");
+                marbleState.SetRespawnPosition(aiSpawnPosition);
+
+                nextAIDisplayNumber++;
+            }
+        }
+        aiMarblesSpawned = true;
+    }
 
     public void OnInput(NetworkRunner runner, NetworkInput input)
     {
@@ -153,44 +200,8 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         input.Set(inputData);
     }
 
-    private void SpawnAIMarbles(NetworkRunner runner)
-    {
-        if (aiMarblesSpawned)
-        {
-            return;
-        }
+    public void OnPlayerLeft(NetworkRunner runner, PlayerRef player) { }
 
-        for (int i = 0; i < aiCount; i++)
-        {
-            if (SpawnManager.Instance == null)
-            {
-                Debug.LogError("Cannot spawn AI: SpawnManager instance is missing.");
-                return;
-            }
-
-            Vector3 aiSpawnPosition = SpawnManager.Instance.GetRandomSpawnPosition();
-
-            NetworkObject spawnedAI = runner.Spawn(
-                aiPrefab,
-                aiSpawnPosition,
-                Quaternion.identity
-            );
-
-            MarbleRoundState marbleState = spawnedAI.GetComponent<MarbleRoundState>();
-
-            if (marbleState != null)
-            {
-                int aiDisplayNumber = nextAIDisplayNumber;
-
-                marbleState.SetPlayerNumber(aiDisplayNumber);
-                marbleState.SetPlayerLabel($"AI {aiDisplayNumber}");
-                marbleState.SetRespawnPosition(aiSpawnPosition);
-
-                nextAIDisplayNumber++;
-            }
-        }
-        aiMarblesSpawned = true;
-    }
     public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
 
     public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason) { }
