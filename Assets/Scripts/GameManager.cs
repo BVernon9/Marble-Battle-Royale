@@ -6,17 +6,12 @@ using Fusion;
 public class GameManager : NetworkBehaviour
 {
     [SerializeField] private float countdownSeconds = 3f;
-    [SerializeField] private int playersRemaining = 0;
 
     [Networked] public GameState CurrentState { get; private set; }
     [Networked] public float RoundElapsedTime { get; private set; }
     [Networked] public float CountdownTimeRemaining { get; private set; }
     [Networked] public int PlayersRemaining { get; private set; }
-
-    public int PlayersRemaining
-    {
-        get { return playersRemaining; }
-    }
+    [Networked] public int WinningPlayerNumber { get; private set; } = -1;
 
     public static GameManager Instance;
 
@@ -24,11 +19,15 @@ public class GameManager : NetworkBehaviour
         Instance = this;
     }
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    public override void Spawned()
     {
-        CurrentState = GameState.Waiting;
-        Debug.Log("Game state: Waiting");
+        if (Object.HasStateAuthority)
+        {
+            CurrentState = GameState.Waiting;
+            CountdownTimeRemaining = 0f;
+            RoundElapsedTime = 0f;
+            PlayersRemaining = 0;
+        }
     }
 
     public override void FixedUpdateNetwork()
@@ -57,10 +56,6 @@ public class GameManager : NetworkBehaviour
 
     void Update()
     {
-        if (CurrentState == GameState.InProgress)
-        {
-            RoundElapsedTime += Time.deltaTime;
-        }
 
         if (Keyboard.current == null)
         {
@@ -128,8 +123,13 @@ public class GameManager : NetworkBehaviour
 
     public void SetPlayersRemaining(int playerCount)
     {
-        playersRemaining = playerCount;
-        Debug.Log($"Players remaining: {playersRemaining}");
+        if (!Object.HasStateAuthority)
+        {
+            return;
+        }
+
+        PlayersRemaining = playerCount;
+        Debug.Log($"Players remaining: {PlayersRemaining}");
     }
 
     public void PlayerEliminated()
@@ -144,10 +144,10 @@ public class GameManager : NetworkBehaviour
             return;
         }
 
-        playersRemaining--;
-        Debug.Log($"Player Eliminated. Players remaining: {playersRemaining}");
+        PlayersRemaining--;
+        Debug.Log($"Player Eliminated. Players remaining: {PlayersRemaining}");
 
-        if (playersRemaining <= 1)
+        if (PlayersRemaining <= 1)
         {
             EndRound();
         }
@@ -161,11 +161,11 @@ public class GameManager : NetworkBehaviour
 
         if (winner != null)
         {
-            RoundResultMessage = $"Winner: {winner.PlayerLabel}";
+            WinningPlayerNumber = winner.PlayerNumber;
         }
         else
         {
-            RoundResultMessage = "Winner: Unknown";
+            WinningPlayerNumber = -1;
         }
     }
 

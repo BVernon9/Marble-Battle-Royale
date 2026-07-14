@@ -19,6 +19,22 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     private int nextPlayerDisplayNumber = 1;
     private int nextAIDisplayNumber = 1;
 
+    public static BasicNetworkManager Instance { get; private set; }
+
+    public bool IsServer
+    {
+        get 
+        {
+            return runner != null && runner.IsServer;
+        }
+    }
+
+    private void Awake()
+    {
+        Instance = this;
+    }
+
+
     private async void Start()
     {
         await StartFusionSession();
@@ -124,7 +140,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         {
             if (SpawnManager.Instance == null)
             {
-                Debug.LogError("Cannot spawn player: SpawnManager instance is missing.");
+                Debug.LogError("Cannot spawn AI: SpawnManager instance is missing.");
                 return;
             }
 
@@ -151,22 +167,6 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         }
         aiMarblesSpawned = true;
     }
-
-    public static BasicNetworkManager Instance { get; private set; }
-
-    public bool IsServer
-    {
-        get 
-        {
-            return runner != null && runner.IsServer;
-        }
-    }
-
-    private void Awake()
-    {
-        Instance = this;
-    }
-
     public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
 
     public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason) { }
