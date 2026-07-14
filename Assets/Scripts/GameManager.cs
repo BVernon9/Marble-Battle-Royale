@@ -1,14 +1,17 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections;
+using Fusion;
 
-public class GameManager : MonoBehaviour
+public class GameManager : NetworkBehaviour
 {
     [SerializeField] private float countdownSeconds = 3f;
     [SerializeField] private int playersRemaining = 0;
-    public float RoundElapsedTime { get; private set; }
-    public float CountdownTimeRemaining { get; private set; }  
-    public string RoundResultMessage { get; private set; } = "";
+
+    [Networked] public GameState CurrentState { get; private set; }
+    [Networked] public float RoundElapsedTime { get; private set; }
+    [Networked] public float CountdownTimeRemaining { get; private set; }
+    [Networked] public int PlayersRemaining { get; private set; }
 
     public int PlayersRemaining
     {
@@ -16,8 +19,6 @@ public class GameManager : MonoBehaviour
     }
 
     public static GameManager Instance;
-
-    public GameState CurrentState { get; private set; }
 
     void Awake() {
         Instance = this;
@@ -30,7 +31,30 @@ public class GameManager : MonoBehaviour
         Debug.Log("Game state: Waiting");
     }
 
-    // Update is called once per frame
+    public override void FixedUpdateNetwork()
+    {
+        if (!Object.HasStateAuthority)
+        {
+            return;
+        }
+
+        if (CurrentState == GameState.Countdown)
+        {
+            CountdownTimeRemaining -= Runner.DeltaTime;
+
+            if (CountdownTimeRemaining <= 0f)
+            {
+                CountdownTimeRemaining = 0f;
+                SetState(GameState.InProgress);
+            }
+        }
+
+        if (CurrentState == GameState.InProgress)
+        {
+            RoundElapsedTime += Runner.DeltaTime;
+        }
+    }
+
     void Update()
     {
         if (CurrentState == GameState.InProgress)
@@ -39,6 +63,11 @@ public class GameManager : MonoBehaviour
         }
 
         if (Keyboard.current == null)
+        {
+            return;
+        }
+
+        if (BasicNetworkManager.Instance == null || !BasicNetworkManager.Instance.IsServer)
         {
             return;
         }
@@ -61,17 +90,27 @@ public class GameManager : MonoBehaviour
 
     private void SetState(GameState newState)
     {
+        if (!Object.HasStateAuthority)
+        {
+            return;
+        }
+
         CurrentState = newState;
         Debug.Log($"Game state changed to: {CurrentState}");
     }
 
     public void StartCountdown()
     {
+        if (!Object.HasStateAuthority)
+        {
+            return;
+        }
+
         if (CurrentState != GameState.Waiting && CurrentState != GameState.RoundOver)
         {
             return;
         }
-        
+
         int marbleCount = CountMarbles();
 
         if (marbleCount < 2)
@@ -80,27 +119,11 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        RoundResultMessage = "";
         RoundElapsedTime = 0f;
-        SetPlayersRemaining(CountMarbles());
-        StartCoroutine(CountdownRoutine());
-    }
-
-    private IEnumerator CountdownRoutine()
-    {
-        SetState(GameState.Countdown);
-
         CountdownTimeRemaining = countdownSeconds;
+        PlayersRemaining = marbleCount;
 
-        while (CountdownTimeRemaining > 0f)
-        {
-            CountdownTimeRemaining -= Time.deltaTime;
-            yield return null;
-        }
-
-        CountdownTimeRemaining = 0f;
-
-        SetState(GameState.InProgress);
+        SetState(GameState.Countdown);
     }
 
     public void SetPlayersRemaining(int playerCount)
@@ -111,6 +134,11 @@ public class GameManager : MonoBehaviour
 
     public void PlayerEliminated()
     {
+        if (!Object.HasStateAuthority)
+        {
+            return;
+        }
+        
         if (CurrentState != GameState.InProgress)
         {
             return;
@@ -158,6 +186,11 @@ public class GameManager : MonoBehaviour
 
     private void RestartRound()
     {
+        if (!Object.HasStateAuthority)
+        {
+            return;
+        }
+
         if (SpawnManager.Instance != null)
         {
             SpawnManager.Instance.RandomiseMarbleRespawns();
