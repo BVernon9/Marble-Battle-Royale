@@ -13,6 +13,7 @@ public class MarbleRoundState : NetworkBehaviour
     public int PlayerNumber { get; private set; } = -1;
     private RigidbodyConstraints defaultConstraints;
     private bool preRoundLockApplied = false;
+    private Renderer marbleRenderer;
     public enum ParticipantState
     {
         Waiting,
@@ -44,6 +45,7 @@ public class MarbleRoundState : NetworkBehaviour
     {
         networkRigidbody = GetComponent<NetworkRigidbody3D>();
         rb = GetComponent<Rigidbody>();
+        marbleRenderer = GetComponent<Renderer>();
         defaultConstraints = rb.constraints;
     }
 
@@ -99,6 +101,11 @@ public class MarbleRoundState : NetworkBehaviour
 
         rb.isKinematic = true;
         rb.detectCollisions = false;
+
+        if (marbleRenderer != null)
+        {
+            marbleRenderer.enabled = false;
+        }
     }
 
     public void ResetForNewRound()
@@ -137,6 +144,11 @@ public class MarbleRoundState : NetworkBehaviour
 
         rb.isKinematic = false;
         rb.detectCollisions = true;
+
+        if (marbleRenderer != null)
+        {
+            marbleRenderer.enabled = true;
+        }
 
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
