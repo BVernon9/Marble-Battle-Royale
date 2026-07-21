@@ -1,5 +1,6 @@
 using UnityEngine;
 using Fusion;
+using Fusion.Addons.Physics;
 
 [RequireComponent(typeof(Rigidbody))]
 public class MarbleRoundState : NetworkBehaviour
