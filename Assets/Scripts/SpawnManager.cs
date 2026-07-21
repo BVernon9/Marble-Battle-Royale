@@ -73,6 +73,11 @@ public class SpawnManager : MonoBehaviour
         foreach (MarbleRoundState marble in marbles)
         {
             Vector3 newSpawnPosition = GetRandomSpawnPosition();
+
+            Debug.Log(
+                $"Assigned {marble.PlayerLabel} respawn: {newSpawnPosition}"
+            );
+
             marble.SetRespawnPosition(newSpawnPosition);
         }
     }

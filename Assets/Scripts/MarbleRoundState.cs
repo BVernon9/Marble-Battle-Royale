@@ -115,9 +115,22 @@ public class MarbleRoundState : NetworkBehaviour
         resetRequested = true;
     }
 
+    public void ActivateForRound()
+    {
+        if (Object == null || !Object.HasStateAuthority)
+        {
+            return;
+        }
+
+        if (State == ParticipantState.Waiting)
+        {
+            State = ParticipantState.Active;
+        }
+    }
+
     private void ApplyReset()
     {
-        State = ParticipantState.Active;
+        State = ParticipantState.Waiting;
 
         rb.isKinematic = false;
         rb.detectCollisions = true;

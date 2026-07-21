@@ -126,7 +126,7 @@ public class GameManager : NetworkBehaviour
 
         foreach (MarbleRoundState marble in marbles)
         {
-            marble.ResetForNewRound();
+            marble.ActivateForRound();
         }
 
         RoundElapsedTime = 0f;
@@ -240,7 +240,7 @@ public class GameManager : NetworkBehaviour
         RoundElapsedTime = 0f;
         CountdownTimeRemaining = 0f;
 
-        SetPlayersRemaining(marbles.Length);
+        SetPlayersRemaining(0);
         SetState(GameState.Waiting);
     }
 }

@@ -44,6 +44,14 @@ public class MarbleMovement : NetworkBehaviour
             return;
         }
 
+        MarbleRoundState roundState = GetComponent<MarbleRoundState>();
+
+        if (roundState == null ||
+            roundState.State != MarbleRoundState.ParticipantState.Active)
+        {
+            return;
+        }
+
         if (GetInput<MarbleInputData>(out MarbleInputData input))
         {
             Vector3 movementDirection = new Vector3(input.Movement.x, 0f, input.Movement.y);

@@ -18,9 +18,10 @@ public class AIMovement : NetworkBehaviour
     {
 
         if (!Object.HasStateAuthority)
-            {
-                return;
-            }
+        {
+            return;
+        }
+
         if (GameManager.Instance == null || !GameManager.Instance.IsReady)
         {
             return;
@@ -30,6 +31,14 @@ public class AIMovement : NetworkBehaviour
         {
             return;
         }
+
+        MarbleRoundState roundState = GetComponent<MarbleRoundState>();
+
+        if (roundState == null || roundState.State != MarbleRoundState.ParticipantState.Active)
+        {
+            return;
+        }
+
 
         //find marbles
         MarbleRoundState[] marbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
@@ -44,7 +53,8 @@ public class AIMovement : NetworkBehaviour
             {
                 continue;
             }
-            if (marble.State == MarbleRoundState.ParticipantState.Eliminated)
+
+            if (marble.State != MarbleRoundState.ParticipantState.Active)
             {
                 continue;
             }
