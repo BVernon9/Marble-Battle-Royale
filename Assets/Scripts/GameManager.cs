@@ -91,11 +91,6 @@ public class GameManager : NetworkBehaviour
         }
     }
 
-    private int CountMarbles()
-    {
-        return FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None).Length;
-    }
-
     private void SetState(GameState newState)
     {
         if (!CanModifyState())
@@ -121,20 +116,26 @@ public class GameManager : NetworkBehaviour
 
         WinningPlayerNumber = -1;
 
-        int marbleCount = CountMarbles();
+        MarbleRoundState[] marbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
 
-        if (marbleCount < 2)
+        if (marbles.Length < 2)
         {
             Debug.Log("Cannot start round: waiting for at least 2 marbles.");
             return;
         }
 
+        foreach (MarbleRoundState marble in marbles)
+        {
+            marble.ResetForNewRound();
+        }
+
         RoundElapsedTime = 0f;
         CountdownTimeRemaining = countdownSeconds;
-        PlayersRemaining = marbleCount;
+        PlayersRemaining = marbles.Length;
 
         SetState(GameState.Countdown);
     }
+
     public void SetPlayersRemaining(int playerCount)
     {
         if (!CanModifyState())
@@ -158,13 +159,30 @@ public class GameManager : NetworkBehaviour
             return;
         }
 
-        PlayersRemaining--;
+        PlayersRemaining = CountActiveMarbles();
         Debug.Log($"Player Eliminated. Players remaining: {PlayersRemaining}");
 
         if (PlayersRemaining <= 1)
         {
             EndRound();
         }
+    }
+
+    private int CountActiveMarbles()
+    {
+        MarbleRoundState[] marbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
+
+        int activeCount = 0;
+
+        foreach (MarbleRoundState marble in marbles)
+        {
+            if (marble.State == MarbleRoundState.ParticipantState.Active)
+            {
+                activeCount++;
+            }
+        }
+
+        return activeCount;
     }
 
     private void EndRound()
@@ -189,7 +207,7 @@ public class GameManager : NetworkBehaviour
 
         foreach (MarbleRoundState marble in marbles)
         {
-            if (!marble.IsEliminated)
+            if (marble.State == MarbleRoundState.ParticipantState.Active)
             {
                 return marble;
             }

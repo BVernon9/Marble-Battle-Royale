@@ -44,7 +44,7 @@ public class AIMovement : NetworkBehaviour
             {
                 continue;
             }
-            if (marble.IsEliminated)
+            if (marble.State == MarbleRoundState.ParticipantState.Eliminated)
             {
                 continue;
             }

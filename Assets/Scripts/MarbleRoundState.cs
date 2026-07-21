@@ -1,8 +1,7 @@
 using UnityEngine;
 using Fusion;
 
-[RequireComponent(typeof(Rigidbody))] public class MarbleRoundState : NetworkBehaviour
-
+[RequireComponent(typeof(Rigidbody))]
 public class MarbleRoundState : NetworkBehaviour
 {
     [SerializeField] private float fallYLevel = -5f;
