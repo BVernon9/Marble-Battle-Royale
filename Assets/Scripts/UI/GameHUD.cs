@@ -5,14 +5,25 @@ public class GameHUD : MonoBehaviour
 {
     [SerializeField] private TextMeshProUGUI infoText;  
     [SerializeField] private TextMeshProUGUI timeText;
+
     [SerializeField] private GameObject roundOverPanel;
     [SerializeField] private TextMeshProUGUI roundOverText;
+
+    [SerializeField] private GameObject eliminatedPanel;
+    [SerializeField] private TextMeshProUGUI eliminatedText;
+
+    private MarbleRoundState localMarble;
 
     private void Awake()
     {
         if (roundOverPanel != null)
         {
             roundOverPanel.SetActive(false);
+        }
+
+        if (eliminatedPanel != null)
+        {
+            eliminatedPanel.SetActive(false);
         }
     }
 
@@ -23,9 +34,51 @@ public class GameHUD : MonoBehaviour
             return;
         }
 
+        if (localMarble == null)
+        {
+            FindLocalMarble();
+        }
+
         UpdateInfoText();
         UpdateTimeText();
         UpdateRoundOverPanel();
+    }
+
+    private void FindLocalMarble()
+    {
+        MarbleRoundState[] marbles =
+            FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
+
+        foreach (MarbleRoundState marble in marbles)
+        {
+            if (marble.Object != null && marble.Object.HasInputAuthority)
+            {
+                localMarble = marble;
+                return;
+            }
+        }
+    }
+
+    private void UpdateEliminatedPanel()
+    {
+        if (eliminatedPanel == null)
+        {
+            return;
+        }
+
+        bool isLocalPlayerEliminated =
+            localMarble != null &&
+            localMarble.State == MarbleRoundState.ParticipantState.Eliminated &&
+            GameManager.Instance.CurrentState == GameState.InProgress;
+
+        eliminatedPanel.SetActive(isLocalPlayerEliminated);
+
+        if (isLocalPlayerEliminated && eliminatedText != null)
+        {
+            eliminatedText.text =
+                "ELIMINATED\n" +
+                "Round still in progress";
+        }
     }
 
     private void UpdateTimeText()
@@ -58,7 +111,7 @@ public class GameHUD : MonoBehaviour
     private void UpdateInfoText()
     {
         infoText.text =
-            $"Players: {GameManager.Instance.PlayersRemaining}\n" +
+            $"Players Remaining: {GameManager.Instance.PlayersRemaining}\n" +
             $"State: {GameManager.Instance.CurrentState}\n" +
             "Objective: Knock opponents off";
     }
