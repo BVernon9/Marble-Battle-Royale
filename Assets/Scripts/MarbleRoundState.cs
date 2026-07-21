@@ -21,7 +21,8 @@ public class MarbleRoundState : NetworkBehaviour
         Eliminated
     }
 
-    [Networked] public ParticipantState State { get; set; }
+    [Networked, OnChangedRender(nameof(OnParticipantStateChanged))]
+    public ParticipantState State { get; set; }
 
     public string PlayerLabel
     {
@@ -36,6 +37,21 @@ public class MarbleRoundState : NetworkBehaviour
     public void SetPlayerNumber(int playerNumber)
     {
         PlayerNumber = playerNumber;
+    }
+
+    private void OnParticipantStateChanged()
+    {
+        UpdateStatePresentation();
+    }
+
+    private void UpdateStatePresentation()
+    {
+        if (marbleRenderer == null)
+        {
+            return;
+        }
+
+        marbleRenderer.enabled = State != ParticipantState.Eliminated;
     }
 
     private Rigidbody rb;
@@ -101,11 +117,6 @@ public class MarbleRoundState : NetworkBehaviour
 
         rb.isKinematic = true;
         rb.detectCollisions = false;
-
-        if (marbleRenderer != null)
-        {
-            marbleRenderer.enabled = false;
-        }
     }
 
     public void ResetForNewRound()
@@ -144,11 +155,6 @@ public class MarbleRoundState : NetworkBehaviour
 
         rb.isKinematic = false;
         rb.detectCollisions = true;
-
-        if (marbleRenderer != null)
-        {
-            marbleRenderer.enabled = true;
-        }
 
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
@@ -198,5 +204,7 @@ public class MarbleRoundState : NetworkBehaviour
         {
             State = ParticipantState.Waiting;
         }
+
+        UpdateStatePresentation();
     }
 }
