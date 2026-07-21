@@ -34,7 +34,7 @@ public class AIMovement : NetworkBehaviour
 
         MarbleRoundState roundState = GetComponent<MarbleRoundState>();
 
-        if (roundState == null || roundState.State != MarbleRoundState.ParticipantState.Active)
+        if (roundState == null || roundState.State != ParticipantState.Active)
         {
             return;
         }
@@ -54,7 +54,7 @@ public class AIMovement : NetworkBehaviour
                 continue;
             }
 
-            if (marble.State != MarbleRoundState.ParticipantState.Active)
+            if (marble.State != ParticipantState.Active)
             {
                 continue;
             }

@@ -176,7 +176,7 @@ public class GameManager : NetworkBehaviour
 
         foreach (MarbleRoundState marble in marbles)
         {
-            if (marble.State == MarbleRoundState.ParticipantState.Active)
+            if (marble.State == ParticipantState.Active)
             {
                 activeCount++;
             }
@@ -207,7 +207,7 @@ public class GameManager : NetworkBehaviour
 
         foreach (MarbleRoundState marble in marbles)
         {
-            if (marble.State == MarbleRoundState.ParticipantState.Active)
+            if (marble.State == ParticipantState.Active)
             {
                 return marble;
             }

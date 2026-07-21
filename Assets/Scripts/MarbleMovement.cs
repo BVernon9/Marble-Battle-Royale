@@ -47,7 +47,7 @@ public class MarbleMovement : NetworkBehaviour
         MarbleRoundState roundState = GetComponent<MarbleRoundState>();
 
         if (roundState == null ||
-            roundState.State != MarbleRoundState.ParticipantState.Active)
+            roundState.State != ParticipantState.Active)
         {
             return;
         }

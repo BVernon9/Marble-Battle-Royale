@@ -69,7 +69,7 @@ public class GameHUD : MonoBehaviour
 
         bool isLocalPlayerEliminated =
             localMarble != null &&
-            localMarble.State == MarbleRoundState.ParticipantState.Eliminated &&
+            localMarble.State == ParticipantState.Eliminated &&
             GameManager.Instance.CurrentState == GameState.InProgress;
 
         eliminatedPanel.SetActive(isLocalPlayerEliminated);

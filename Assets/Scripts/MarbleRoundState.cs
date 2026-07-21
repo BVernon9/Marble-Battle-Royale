@@ -1,73 +1,71 @@
-using UnityEngine;
 using Fusion;
 using Fusion.Addons.Physics;
+using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
+[RequireComponent(typeof(NetworkRigidbody3D))]
 public class MarbleRoundState : NetworkBehaviour
 {
+    #region Serialized Fields
+
+    [Header("Round Settings")]
     [SerializeField] private float fallYLevel = -5f;
     [SerializeField] private Vector3 respawnPosition = new Vector3(0f, 1f, 0f);
+
+    [Header("Player Information")]
     [SerializeField] private string displayLabel = "Marble";
 
-    private NetworkRigidbody3D networkRigidbody;
-    public int PlayerNumber { get; private set; } = -1;
-    private RigidbodyConstraints defaultConstraints;
-    private bool preRoundLockApplied = false;
-    private Renderer marbleRenderer;
-    public enum ParticipantState
-    {
-        Waiting,
-        Active,
-        Eliminated
-    }
+    #endregion
+
+    #region Networked Properties
 
     [Networked, OnChangedRender(nameof(OnParticipantStateChanged))]
     public ParticipantState State { get; set; }
 
-    public string PlayerLabel
-    {
-        get {return displayLabel; }
-    }
+    #endregion
 
-    public void SetPlayerLabel(string label)
-    {
-        displayLabel = label;
-    }
+    #region Public Properties
 
-    public void SetPlayerNumber(int playerNumber)
-    {
-        PlayerNumber = playerNumber;
-    }
+    public int PlayerNumber { get; private set; } = -1;
+    public string PlayerLabel => displayLabel;
 
-    private void OnParticipantStateChanged()
-    {
-        UpdateStatePresentation();
-    }
+    #endregion
 
-    private void UpdateStatePresentation()
-    {
-        if (marbleRenderer == null)
-        {
-            return;
-        }
-
-        marbleRenderer.enabled = State != ParticipantState.Eliminated;
-    }
+    #region Cached Components
 
     private Rigidbody rb;
-    private bool resetRequested = false;
+    private NetworkRigidbody3D networkRigidbody;
+    private Renderer marbleRenderer;
+
+    #endregion
+
+    #region Local State
+
+    private RigidbodyConstraints defaultConstraints;
+    private bool preRoundLockApplied;
+    private bool resetRequested;
+
+    #endregion
+
+    #region Unity and Fusion Lifecycle
 
     private void Awake()
     {
-        networkRigidbody = GetComponent<NetworkRigidbody3D>();
         rb = GetComponent<Rigidbody>();
+        networkRigidbody = GetComponent<NetworkRigidbody3D>();
         marbleRenderer = GetComponent<Renderer>();
+
         defaultConstraints = rb.constraints;
     }
 
-    public void SetRespawnPosition(Vector3 newRespawnPosition)
+    public override void Spawned()
     {
-        respawnPosition = newRespawnPosition;
+        if (Object.HasStateAuthority)
+        {
+            State = ParticipantState.Waiting;
+        }
+
+        UpdateStatePresentation();
     }
 
     public override void FixedUpdateNetwork()
@@ -84,12 +82,15 @@ public class MarbleRoundState : NetworkBehaviour
             return;
         }
 
-        if (GameManager.Instance == null || !GameManager.Instance.IsReady)
+        GameManager gameManager = GameManager.Instance;
+
+        if (gameManager == null || !gameManager.IsReady)
         {
             return;
         }
 
-        bool isRoundInProgress = GameManager.Instance.CurrentState == GameState.InProgress;
+        bool isRoundInProgress =
+            gameManager.CurrentState == GameState.InProgress;
 
         SetPreRoundLock(!isRoundInProgress);
 
@@ -98,43 +99,31 @@ public class MarbleRoundState : NetworkBehaviour
             return;
         }
 
-        if (State == ParticipantState.Active && transform.position.y < fallYLevel)
-        {
-            State = ParticipantState.Eliminated;
-
-            GameManager.Instance.PlayerEliminated();
-            EliminateMarble();
-        }
+        TryEliminate();
     }
 
-    private void EliminateMarble()
+    #endregion
+
+    #region Public Configuration
+
+    public void SetPlayerLabel(string label)
     {
-        if (!rb.isKinematic)
-        {
-            rb.linearVelocity = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
-        }
-
-        rb.isKinematic = true;
-        rb.detectCollisions = false;
+        displayLabel = label;
     }
 
-    public void ResetForNewRound()
+    public void SetPlayerNumber(int playerNumber)
     {
-        if (Object == null)
-        {
-            ApplyReset();
-            return;
-        }
-
-        if (!Object.HasStateAuthority)
-        {
-            Debug.Log($"Reset ignored. No state authority on {gameObject.name}");
-            return;
-        }
-
-        resetRequested = true;
+        PlayerNumber = playerNumber;
     }
+
+    public void SetRespawnPosition(Vector3 newRespawnPosition)
+    {
+        respawnPosition = newRespawnPosition;
+    }
+
+    #endregion
+
+    #region Round State
 
     public void ActivateForRound()
     {
@@ -149,13 +138,62 @@ public class MarbleRoundState : NetworkBehaviour
         }
     }
 
+    public void ResetForNewRound()
+    {
+        if (Object == null)
+        {
+            ApplyReset();
+            return;
+        }
+
+        if (!Object.HasStateAuthority)
+        {
+            return;
+        }
+
+        resetRequested = true;
+    }
+
+    private void TryEliminate()
+    {
+        if (State != ParticipantState.Active)
+        {
+            return;
+        }
+
+        if (transform.position.y >= fallYLevel)
+        {
+            return;
+        }
+
+        State = ParticipantState.Eliminated;
+
+        EliminateMarble();
+        GameManager.Instance.PlayerEliminated();
+    }
+
+    #endregion
+
+    #region Physics
+
+    private void EliminateMarble()
+    {
+        if (!rb.isKinematic)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
+
+        rb.isKinematic = true;
+        rb.detectCollisions = false;
+    }
+
     private void ApplyReset()
     {
         State = ParticipantState.Waiting;
 
         rb.isKinematic = false;
         rb.detectCollisions = true;
-
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
 
@@ -166,13 +204,11 @@ public class MarbleRoundState : NetworkBehaviour
 
         Physics.SyncTransforms();
 
-        bool shouldLock = 
+        bool shouldLock =
             GameManager.Instance == null ||
             GameManager.Instance.CurrentState != GameState.InProgress;
 
         SetPreRoundLock(shouldLock);
-
-        Debug.Log($"Reset marble to {respawnPosition}");
     }
 
     private void SetPreRoundLock(bool shouldLock)
@@ -182,29 +218,42 @@ public class MarbleRoundState : NetworkBehaviour
             return;
         }
 
-        if (shouldLock)
-        {
-            rb.constraints =
-                RigidbodyConstraints.FreezePositionX |
-                RigidbodyConstraints.FreezePositionZ |
-                RigidbodyConstraints.FreezeRotationX |
-                RigidbodyConstraints.FreezeRotationZ;
-        }
-        else
-        {
-            rb.constraints = defaultConstraints;
-        }
+        rb.constraints = shouldLock
+            ? RigidbodyConstraints.FreezePositionX |
+              RigidbodyConstraints.FreezePositionZ |
+              RigidbodyConstraints.FreezeRotationX |
+              RigidbodyConstraints.FreezeRotationZ
+            : defaultConstraints;
 
         preRoundLockApplied = shouldLock;
     }
 
-    public override void Spawned()
-    {
-        if (Object.HasStateAuthority)
-        {
-            State = ParticipantState.Waiting;
-        }
+    #endregion
 
+    #region Presentation
+
+    private void OnParticipantStateChanged()
+    {
         UpdateStatePresentation();
     }
+
+    private void UpdateStatePresentation()
+    {
+        if (marbleRenderer == null)
+        {
+            return;
+        }
+
+        marbleRenderer.enabled =
+            State != ParticipantState.Eliminated;
+    }
+
+    #endregion
+}
+
+public enum ParticipantState
+{
+    Waiting,
+    Active,
+    Eliminated
 }
