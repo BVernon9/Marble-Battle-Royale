@@ -552,8 +552,8 @@ MonoBehaviour:
   timeText: {fileID: 881270112}
   roundOverPanel: {fileID: 748344481}
   roundOverText: {fileID: 405965378}
-  eliminatedPanel: {fileID: 0}
-  eliminatedText: {fileID: 0}
+  eliminatedPanel: {fileID: 1431774588}
+  eliminatedText: {fileID: 155214326}
 --- !u!114 &291531658
 MonoBehaviour:
   m_ObjectHideFlags: 0

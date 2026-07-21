@@ -41,6 +41,7 @@ public class GameHUD : MonoBehaviour
 
         UpdateInfoText();
         UpdateTimeText();
+        UpdateEliminatedPanel();
         UpdateRoundOverPanel();
     }
 
