@@ -1,6 +1,8 @@
 using UnityEngine;
 using Fusion;
 
+[RequireComponent(typeof(Rigidbody))] public class MarbleRoundState : NetworkBehaviour
+
 public class MarbleRoundState : NetworkBehaviour
 {
     [SerializeField] private float fallYLevel = -5f;
@@ -10,6 +12,14 @@ public class MarbleRoundState : NetworkBehaviour
     public int PlayerNumber { get; private set; } = -1;
     private RigidbodyConstraints defaultConstraints;
     private bool preRoundLockApplied = false;
+    public enum ParticipantState
+    {
+        Waiting,
+        Active,
+        Eliminated
+    }
+
+    [Networked] public ParticipantState State { get; set; }
 
     public string PlayerLabel
     {
@@ -21,18 +31,12 @@ public class MarbleRoundState : NetworkBehaviour
         displayLabel = label;
     }
 
-    public bool IsEliminated
-    {
-        get { return isEliminated; }
-    }
-
     public void SetPlayerNumber(int playerNumber)
     {
         PlayerNumber = playerNumber;
     }
 
     private Rigidbody rb;
-    private bool isEliminated = false;
     private bool resetRequested = false;
 
     private void Awake()
@@ -74,12 +78,11 @@ public class MarbleRoundState : NetworkBehaviour
             return;
         }
 
-        if (!isEliminated && transform.position.y < fallYLevel)
+        if (State == ParticipantState.Active && transform.position.y < fallYLevel)
         {
-            isEliminated = true;
+            State = ParticipantState.Eliminated;
 
             GameManager.Instance.PlayerEliminated();
-
             EliminateMarble();
         }
     }
@@ -93,6 +96,7 @@ public class MarbleRoundState : NetworkBehaviour
         }
 
         rb.isKinematic = true;
+        rb.detectCollisions = false;
     }
 
     public void ResetForNewRound()
@@ -114,18 +118,24 @@ public class MarbleRoundState : NetworkBehaviour
 
     private void ApplyReset()
     {
-        isEliminated = false;
+        State = ParticipantState.Active;
 
         rb.isKinematic = false;
+        rb.detectCollisions = true;
+
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
 
         rb.position = respawnPosition;
         rb.rotation = Quaternion.identity;
-        transform.position = respawnPosition;
-        transform.rotation = Quaternion.identity;
 
         Physics.SyncTransforms();
+
+        bool shouldLock = 
+            GameManager.Instance == null ||
+            GameManager.Instance.CurrentState != GameState.InProgress;
+
+        SetPreRoundLock(shouldLock);
 
         Debug.Log($"Reset marble to {respawnPosition}");
     }
@@ -151,5 +161,13 @@ public class MarbleRoundState : NetworkBehaviour
         }
 
         preRoundLockApplied = shouldLock;
+    }
+
+    public override void Spawned()
+    {
+        if (Object.HasStateAuthority)
+        {
+            State = ParticipantState.Waiting;
+        }
     }
 }
