@@ -8,6 +8,7 @@ public class MarbleRoundState : NetworkBehaviour
     [SerializeField] private Vector3 respawnPosition = new Vector3(0f, 1f, 0f);
     [SerializeField] private string displayLabel = "Marble";
 
+    private NetworkRigidbody3D networkRigidbody;
     public int PlayerNumber { get; private set; } = -1;
     private RigidbodyConstraints defaultConstraints;
     private bool preRoundLockApplied = false;
@@ -40,6 +41,7 @@ public class MarbleRoundState : NetworkBehaviour
 
     private void Awake()
     {
+        networkRigidbody = GetComponent<NetworkRigidbody3D>();
         rb = GetComponent<Rigidbody>();
         defaultConstraints = rb.constraints;
     }
@@ -138,8 +140,10 @@ public class MarbleRoundState : NetworkBehaviour
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
 
-        rb.position = respawnPosition;
-        rb.rotation = Quaternion.identity;
+        networkRigidbody.Teleport(
+            respawnPosition,
+            Quaternion.identity
+        );
 
         Physics.SyncTransforms();
 
