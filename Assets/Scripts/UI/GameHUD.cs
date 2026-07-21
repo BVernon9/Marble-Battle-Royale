@@ -3,33 +3,41 @@ using UnityEngine;
 
 public class GameHUD : MonoBehaviour
 {
-    [SerializeField] private TextMeshProUGUI infoText;  
+    #region Serialized Fields
+
+    [Header("General HUD")]
+    [SerializeField] private TextMeshProUGUI infoText;
     [SerializeField] private TextMeshProUGUI timeText;
 
-    [SerializeField] private GameObject roundOverPanel;
-    [SerializeField] private TextMeshProUGUI roundOverText;
-
+    [Header("Elimination Feedback")]
     [SerializeField] private GameObject eliminatedPanel;
     [SerializeField] private TextMeshProUGUI eliminatedText;
 
+    [Header("Round Over Feedback")]
+    [SerializeField] private GameObject roundOverPanel;
+    [SerializeField] private TextMeshProUGUI roundOverText;
+
+    #endregion
+
+    #region Cached References
+
     private MarbleRoundState localMarble;
+
+    #endregion
+
+    #region Unity Lifecycle
 
     private void Awake()
     {
-        if (roundOverPanel != null)
-        {
-            roundOverPanel.SetActive(false);
-        }
-
-        if (eliminatedPanel != null)
-        {
-            eliminatedPanel.SetActive(false);
-        }
+        InitialisePanels();
+        InitialiseStaticText();
     }
 
     private void Update()
     {
-        if (GameManager.Instance == null || !GameManager.Instance.IsReady)
+        GameManager gameManager = GameManager.Instance;
+
+        if (gameManager == null || !gameManager.IsReady)
         {
             return;
         }
@@ -39,28 +47,135 @@ public class GameHUD : MonoBehaviour
             FindLocalMarble();
         }
 
-        UpdateInfoText();
-        UpdateTimeText();
-        UpdateEliminatedPanel();
-        UpdateRoundOverPanel();
+        RefreshInfoText(gameManager);
+        RefreshTimeText(gameManager);
+        RefreshEliminatedPanel(gameManager);
+        RefreshRoundOverPanel(gameManager);
     }
+
+    #endregion
+
+    #region Initialisation
+
+    private void InitialisePanels()
+    {
+        if (eliminatedPanel != null)
+        {
+            eliminatedPanel.SetActive(false);
+        }
+
+        if (roundOverPanel != null)
+        {
+            roundOverPanel.SetActive(false);
+        }
+    }
+
+    private void InitialiseStaticText()
+    {
+        if (eliminatedText != null)
+        {
+            eliminatedText.text =
+                "ELIMINATED\n" +
+                "Round still in progress";
+        }
+    }
+
+    #endregion
+
+    #region Local Player Lookup
 
     private void FindLocalMarble()
     {
         MarbleRoundState[] marbles =
-            FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
+            FindObjectsByType<MarbleRoundState>(
+                FindObjectsSortMode.None
+            );
 
         foreach (MarbleRoundState marble in marbles)
         {
-            if (marble.Object != null && marble.Object.HasInputAuthority)
+            if (marble.Object == null)
             {
-                localMarble = marble;
-                return;
+                continue;
             }
+
+            if (!marble.Object.HasInputAuthority)
+            {
+                continue;
+            }
+
+            localMarble = marble;
+            return;
         }
     }
 
-    private void UpdateEliminatedPanel()
+    #endregion
+
+    #region General HUD
+
+    private void RefreshInfoText(GameManager gameManager)
+    {
+        if (infoText == null)
+        {
+            return;
+        }
+
+        infoText.text =
+            $"Players Remaining: {gameManager.PlayersRemaining}\n" +
+            $"State: {gameManager.CurrentState}\n" +
+            "Objective: Knock opponents off";
+    }
+
+    private void RefreshTimeText(GameManager gameManager)
+    {
+        if (timeText == null)
+        {
+            return;
+        }
+
+        switch (gameManager.CurrentState)
+        {
+            case GameState.Waiting:
+                timeText.text = IsHost()
+                    ? "Press C to Start"
+                    : "Waiting for host";
+                break;
+
+            case GameState.Countdown:
+                int countdownDisplay =
+                    Mathf.CeilToInt(
+                        gameManager.CountdownTimeRemaining
+                    );
+
+                timeText.text =
+                    $"Starting in: {countdownDisplay}";
+                break;
+
+            case GameState.InProgress:
+                int elapsedSeconds =
+                    Mathf.FloorToInt(
+                        gameManager.RoundElapsedTime
+                    );
+
+                int minutes = elapsedSeconds / 60;
+                int seconds = elapsedSeconds % 60;
+
+                timeText.text =
+                    $"Time: {minutes:00}:{seconds:00}";
+                break;
+
+            case GameState.RoundOver:
+                timeText.text = "Round Over";
+                break;
+        }
+    }
+
+    #endregion
+
+    #region Elimination Feedback
+
+    private void RefreshEliminatedPanel(
+        GameManager gameManager
+    )
     {
         if (eliminatedPanel == null)
         {
@@ -69,80 +184,59 @@ public class GameHUD : MonoBehaviour
 
         bool isLocalPlayerEliminated =
             localMarble != null &&
-            localMarble.State == ParticipantState.Eliminated &&
-            GameManager.Instance.CurrentState == GameState.InProgress;
+            localMarble.State == ParticipantState.Eliminated;
 
-        eliminatedPanel.SetActive(isLocalPlayerEliminated);
+        bool shouldShowPanel =
+            isLocalPlayerEliminated &&
+            gameManager.CurrentState == GameState.InProgress;
 
-        if (isLocalPlayerEliminated && eliminatedText != null)
+        eliminatedPanel.SetActive(shouldShowPanel);
+    }
+
+    #endregion
+
+    #region Round Over Feedback
+
+    private void RefreshRoundOverPanel(
+        GameManager gameManager
+    )
+    {
+        if (roundOverPanel == null)
         {
-            eliminatedText.text =
-                "ELIMINATED\n" +
-                "Round still in progress";
+            return;
         }
-    }
 
-    private void UpdateTimeText()
-    {
-        switch (GameManager.Instance.CurrentState)
-        {
-            case GameState.Waiting:
-                bool isHost = BasicNetworkManager.Instance != null && BasicNetworkManager.Instance.IsServer;
-                timeText.text = isHost ? "Press C to Start" : "Waiting for host";
-                break;
-
-            case GameState.Countdown:
-                int countdownDisplay = Mathf.CeilToInt(GameManager.Instance.CountdownTimeRemaining);
-                timeText.text = $"Starting in: {countdownDisplay}";
-                break;
-
-            case GameState.InProgress:
-                int elapsedSeconds = Mathf.FloorToInt(GameManager.Instance.RoundElapsedTime);
-                int minutes = elapsedSeconds / 60;
-                int seconds = elapsedSeconds % 60;
-
-                timeText.text = $"Time: {minutes:00}:{seconds:00}";
-                break;
-
-            case GameState.RoundOver:
-                timeText.text = "Round Over";
-                break;
-        }
-    }
-    private void UpdateInfoText()
-    {
-        infoText.text =
-            $"Players Remaining: {GameManager.Instance.PlayersRemaining}\n" +
-            $"State: {GameManager.Instance.CurrentState}\n" +
-            "Objective: Knock opponents off";
-    }
-
-    private void UpdateRoundOverPanel()
-    {
-        bool isRoundOver = GameManager.Instance.CurrentState == GameState.RoundOver;
+        bool isRoundOver =
+            gameManager.CurrentState == GameState.RoundOver;
 
         roundOverPanel.SetActive(isRoundOver);
 
-        if (isRoundOver)
+        if (!isRoundOver || roundOverText == null)
         {
-            bool isHost = BasicNetworkManager.Instance != null && BasicNetworkManager.Instance.IsServer;
-
-            roundOverText.text =
-                $"{GetWinnerText()}\n" +
-                (isHost ? "Press R to Restart" : "Waiting for host to restart");
+            return;
         }
+
+        roundOverText.text =
+            $"{GetWinnerText(gameManager)}\n" +
+            (IsHost()
+                ? "Press R to Restart"
+                : "Waiting for host to restart");
     }
 
-    private string GetWinnerText()
+    private string GetWinnerText(GameManager gameManager)
     {
-        int winningPlayerNumber = GameManager.Instance.WinningPlayerNumber;
+        int winningPlayerNumber =
+            gameManager.WinningPlayerNumber;
 
         if (winningPlayerNumber < 0)
         {
             return "Winner: Unknown";
         }
 
-        MarbleRoundState[] marbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
+        MarbleRoundState[] marbles =
+            FindObjectsByType<MarbleRoundState>(
+                FindObjectsSortMode.None
+            );
 
         foreach (MarbleRoundState marble in marbles)
         {
@@ -154,4 +248,19 @@ public class GameHUD : MonoBehaviour
 
         return $"Winner: {winningPlayerNumber}";
     }
+
+    #endregion
+
+    #region Network Helpers
+
+    private static bool IsHost()
+    {
+        BasicNetworkManager networkManager =
+            BasicNetworkManager.Instance;
+
+        return networkManager != null &&
+               networkManager.IsServer;
+    }
+
+    #endregion
 }

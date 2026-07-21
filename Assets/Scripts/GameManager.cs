@@ -1,10 +1,23 @@
+using Fusion;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Fusion;
 
 public class GameManager : NetworkBehaviour
 {
+    #region Serialized Fields
+
+    [Header("Round Settings")]
     [SerializeField] private float countdownSeconds = 3f;
+
+    #endregion
+
+    #region Singleton
+
+    public static GameManager Instance { get; private set; }
+
+    #endregion
+
+    #region Networked Properties
 
     [Networked] public GameState CurrentState { get; private set; }
     [Networked] public float RoundElapsedTime { get; private set; }
@@ -12,8 +25,15 @@ public class GameManager : NetworkBehaviour
     [Networked] public int PlayersRemaining { get; private set; }
     [Networked] public int WinningPlayerNumber { get; private set; } = -1;
 
-    public bool IsReady { get; private set; } = false;
-    public static GameManager Instance { get; private set; }
+    #endregion
+
+    #region Public Properties
+
+    public bool IsReady { get; private set; }
+
+    #endregion
+
+    #region Unity and Fusion Lifecycle
 
     private void Awake()
     {
@@ -24,19 +44,15 @@ public class GameManager : NetworkBehaviour
     {
         if (Object.HasStateAuthority)
         {
-            CurrentState = GameState.Waiting;
-            CountdownTimeRemaining = 0f;
-            RoundElapsedTime = 0f;
-            PlayersRemaining = 0;
-            WinningPlayerNumber = -1;
+            InitialiseRoundState();
         }
 
         IsReady = true;
     }
 
-    private bool CanModifyState()
+    private void Update()
     {
-        return IsReady && Object != null && Object.HasStateAuthority;
+        HandleHostInput();
     }
 
     public override void FixedUpdateNetwork()
@@ -46,24 +62,28 @@ public class GameManager : NetworkBehaviour
             return;
         }
 
-        if (CurrentState == GameState.Countdown)
-        {
-            CountdownTimeRemaining -= Runner.DeltaTime;
-
-            if (CountdownTimeRemaining <= 0f)
-            {
-                CountdownTimeRemaining = 0f;
-                SetState(GameState.InProgress);
-            }
-        }
-
-        if (CurrentState == GameState.InProgress)
-        {
-            RoundElapsedTime += Runner.DeltaTime;
-        }
+        UpdateCountdown();
+        UpdateRoundTimer();
     }
 
-    void Update()
+    #endregion
+
+    #region Initialisation
+
+    private void InitialiseRoundState()
+    {
+        CurrentState = GameState.Waiting;
+        RoundElapsedTime = 0f;
+        CountdownTimeRemaining = 0f;
+        PlayersRemaining = 0;
+        WinningPlayerNumber = -1;
+    }
+
+    #endregion
+
+    #region Host Input
+
+    private void HandleHostInput()
     {
         if (!IsReady || Object == null)
         {
@@ -75,7 +95,9 @@ public class GameManager : NetworkBehaviour
             return;
         }
 
-        if (BasicNetworkManager.Instance == null || !BasicNetworkManager.Instance.IsServer)
+        BasicNetworkManager networkManager = BasicNetworkManager.Instance;
+
+        if (networkManager == null || !networkManager.IsServer)
         {
             return;
         }
@@ -91,6 +113,17 @@ public class GameManager : NetworkBehaviour
         }
     }
 
+    #endregion
+
+    #region Network State Authority
+
+    private bool CanModifyState()
+    {
+        return IsReady &&
+               Object != null &&
+               Object.HasStateAuthority;
+    }
+
     private void SetState(GameState newState)
     {
         if (!CanModifyState())
@@ -99,121 +132,89 @@ public class GameManager : NetworkBehaviour
         }
 
         CurrentState = newState;
-        Debug.Log($"Game state changed to: {CurrentState}");
     }
 
-    public void StartCountdown()
+    #endregion
+
+    #region Round Timing
+
+    private void UpdateCountdown()
     {
-        if (!Object.HasStateAuthority)
+        if (CurrentState != GameState.Countdown)
         {
             return;
         }
 
-        if (CurrentState != GameState.Waiting && CurrentState != GameState.RoundOver)
+        CountdownTimeRemaining -= Runner.DeltaTime;
+
+        if (CountdownTimeRemaining > 0f)
         {
+            return;
+        }
+
+        CountdownTimeRemaining = 0f;
+        SetState(GameState.InProgress);
+    }
+
+    private void UpdateRoundTimer()
+    {
+        if (CurrentState != GameState.InProgress)
+        {
+            return;
+        }
+
+        RoundElapsedTime += Runner.DeltaTime;
+    }
+
+    #endregion
+
+    #region Round Flow
+
+    public void StartCountdown()
+    {
+        if (!CanModifyState())
+        {
+            return;
+        }
+
+        if (CurrentState != GameState.Waiting &&
+            CurrentState != GameState.RoundOver)
+        {
+            return;
+        }
+
+        MarbleRoundState[] marbles = FindAllMarbles();
+
+        if (marbles.Length < 2)
+        {
+            Debug.LogWarning(
+                "Cannot start round: waiting for at least two marbles."
+            );
+
             return;
         }
 
         WinningPlayerNumber = -1;
-
-        MarbleRoundState[] marbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
-
-        if (marbles.Length < 2)
-        {
-            Debug.Log("Cannot start round: waiting for at least 2 marbles.");
-            return;
-        }
+        RoundElapsedTime = 0f;
+        CountdownTimeRemaining = countdownSeconds;
+        PlayersRemaining = marbles.Length;
 
         foreach (MarbleRoundState marble in marbles)
         {
             marble.ActivateForRound();
         }
 
-        RoundElapsedTime = 0f;
-        CountdownTimeRemaining = countdownSeconds;
-        PlayersRemaining = marbles.Length;
-
         SetState(GameState.Countdown);
-    }
-
-    public void SetPlayersRemaining(int playerCount)
-    {
-        if (!CanModifyState())
-        {
-            return;
-        }
-
-        PlayersRemaining = playerCount;
-        Debug.Log($"Players remaining: {PlayersRemaining}");
-    }
-
-    public void PlayerEliminated()
-    {
-        if (!CanModifyState())
-        {
-            return;
-        }
-        
-        if (CurrentState != GameState.InProgress)
-        {
-            return;
-        }
-
-        PlayersRemaining = CountActiveMarbles();
-        Debug.Log($"Player Eliminated. Players remaining: {PlayersRemaining}");
-
-        if (PlayersRemaining <= 1)
-        {
-            EndRound();
-        }
-    }
-
-    private int CountActiveMarbles()
-    {
-        MarbleRoundState[] marbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
-
-        int activeCount = 0;
-
-        foreach (MarbleRoundState marble in marbles)
-        {
-            if (marble.State == ParticipantState.Active)
-            {
-                activeCount++;
-            }
-        }
-
-        return activeCount;
     }
 
     private void EndRound()
     {
-        SetState(GameState.RoundOver);
-
         MarbleRoundState winner = FindWinner();
 
-        if (winner != null)
-        {
-            WinningPlayerNumber = winner.PlayerNumber;
-        }
-        else
-        {
-            WinningPlayerNumber = -1;
-        }
-    }
+        WinningPlayerNumber =
+            winner != null ? winner.PlayerNumber : -1;
 
-    private MarbleRoundState FindWinner()
-    {
-        MarbleRoundState[] marbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
-
-        foreach (MarbleRoundState marble in marbles)
-        {
-            if (marble.State == ParticipantState.Active)
-            {
-                return marble;
-            }
-        }
-
-        return null;
+        SetState(GameState.RoundOver);
     }
 
     private void RestartRound()
@@ -228,27 +229,104 @@ public class GameManager : NetworkBehaviour
             SpawnManager.Instance.RandomiseMarbleRespawns();
         }
 
-        MarbleRoundState[] marbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
+        MarbleRoundState[] marbles = FindAllMarbles();
+
         foreach (MarbleRoundState marble in marbles)
         {
             marble.ResetForNewRound();
         }
 
-        Debug.Log($"Restarting round. Found {marbles.Length} marbles.");
-
         WinningPlayerNumber = -1;
         RoundElapsedTime = 0f;
         CountdownTimeRemaining = 0f;
+        PlayersRemaining = 0;
 
-        SetPlayersRemaining(0);
         SetState(GameState.Waiting);
     }
+
+    #endregion
+
+    #region Elimination Handling
+
+    public void PlayerEliminated()
+    {
+        if (!CanModifyState())
+        {
+            return;
+        }
+
+        if (CurrentState != GameState.InProgress)
+        {
+            return;
+        }
+
+        PlayersRemaining = CountActiveMarbles();
+
+        if (PlayersRemaining <= 1)
+        {
+            EndRound();
+        }
+    }
+
+    public void SetPlayersRemaining(int playerCount)
+    {
+        if (!CanModifyState())
+        {
+            return;
+        }
+
+        PlayersRemaining = playerCount;
+    }
+
+    private int CountActiveMarbles()
+    {
+        MarbleRoundState[] marbles = FindAllMarbles();
+        int activeCount = 0;
+
+        foreach (MarbleRoundState marble in marbles)
+        {
+            if (marble.State == ParticipantState.Active)
+            {
+                activeCount++;
+            }
+        }
+
+        return activeCount;
+    }
+
+    private MarbleRoundState FindWinner()
+    {
+        MarbleRoundState[] marbles = FindAllMarbles();
+
+        foreach (MarbleRoundState marble in marbles)
+        {
+            if (marble.State == ParticipantState.Active)
+            {
+                return marble;
+            }
+        }
+
+        return null;
+    }
+
+    #endregion
+
+    #region Marble Queries
+
+    private static MarbleRoundState[] FindAllMarbles()
+    {
+        return FindObjectsByType<MarbleRoundState>(
+            FindObjectsSortMode.None
+        );
+    }
+
+    #endregion
 }
 
-public enum GameState{
+public enum GameState
+{
     Waiting,
     Countdown,
     InProgress,
     RoundOver
 }
-

@@ -1,55 +1,92 @@
-using UnityEngine;
 using Fusion;
+using UnityEngine;
 
+[RequireComponent(typeof(Rigidbody))]
+[RequireComponent(typeof(MarbleRoundState))]
 public class AIMovement : NetworkBehaviour
 {
-    private Rigidbody rb;
+    #region Serialized Fields
+
+    [Header("Movement Settings")]
     [SerializeField] private float moveForce = 8f;
     [SerializeField] private float maxSpeed = 6f;
     [SerializeField] private float stoppingDistance = 1.2f;
 
-    void Awake()
+    #endregion
+
+    #region Cached Components
+
+    private Rigidbody rb;
+    private MarbleRoundState roundState;
+
+    #endregion
+
+    #region Unity and Fusion Lifecycle
+
+    private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        roundState = GetComponent<MarbleRoundState>();
     }
-
 
     public override void FixedUpdateNetwork()
     {
+        if (!CanMove())
+        {
+            return;
+        }
 
+        MarbleRoundState nearestTarget = FindNearestActiveMarble();
+
+        if (nearestTarget == null)
+        {
+            return;
+        }
+
+        MoveTowardsTarget(nearestTarget);
+    }
+
+    #endregion
+
+    #region Movement Conditions
+
+    private bool CanMove()
+    {
         if (!Object.HasStateAuthority)
         {
-            return;
+            return false;
         }
 
-        if (GameManager.Instance == null || !GameManager.Instance.IsReady)
+        GameManager gameManager = GameManager.Instance;
+
+        if (gameManager == null || !gameManager.IsReady)
         {
-            return;
+            return false;
         }
 
-        if (GameManager.Instance.CurrentState != GameState.InProgress)
+        if (gameManager.CurrentState != GameState.InProgress)
         {
-            return;
+            return false;
         }
 
-        MarbleRoundState roundState = GetComponent<MarbleRoundState>();
+        return roundState.State == ParticipantState.Active;
+    }
 
-        if (roundState == null || roundState.State != ParticipantState.Active)
-        {
-            return;
-        }
+    #endregion
 
+    #region Target Selection
 
-        //find marbles
-        MarbleRoundState[] marbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
+    private MarbleRoundState FindNearestActiveMarble()
+    {
+        MarbleRoundState[] marbles =
+            FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
 
-        //loop through and find nearest marble
         MarbleRoundState nearestMarble = null;
         float nearestDistance = Mathf.Infinity;
 
         foreach (MarbleRoundState marble in marbles)
         {
-            if (marble.gameObject == gameObject)
+            if (marble == roundState)
             {
                 continue;
             }
@@ -59,32 +96,51 @@ public class AIMovement : NetworkBehaviour
                 continue;
             }
 
-            float distance = Vector3.Distance(transform.position, marble.transform.position);
+            float distance = Vector3.Distance(
+                transform.position,
+                marble.transform.position
+            );
 
-            if (distance < nearestDistance)
+            if (distance >= nearestDistance)
             {
-                nearestDistance = distance;
-                nearestMarble = marble;
+                continue;
             }
+
+            nearestDistance = distance;
+            nearestMarble = marble;
         }
 
-        if (nearestMarble == null)
-        {
-            return;
-        }
-
-        if (nearestDistance < stoppingDistance)
-        {
-            return;
-        }
-
-        Vector3 direction = nearestMarble.transform.position - transform.position;
-        direction.y = 0f;
-        direction = direction.normalized;
-
-        if (rb.linearVelocity.magnitude < maxSpeed)
-        {
-            rb.AddForce(direction * moveForce, ForceMode.Force);
-        }
+        return nearestMarble;
     }
+
+    #endregion
+
+    #region Movement
+
+    private void MoveTowardsTarget(MarbleRoundState target)
+    {
+        Vector3 offset = target.transform.position - transform.position;
+        offset.y = 0f;
+
+        float distance = offset.magnitude;
+
+        if (distance < stoppingDistance)
+        {
+            return;
+        }
+
+        if (rb.linearVelocity.magnitude >= maxSpeed)
+        {
+            return;
+        }
+
+        Vector3 direction = offset.normalized;
+
+        rb.AddForce(
+            direction * moveForce,
+            ForceMode.Force
+        );
+    }
+
+    #endregion
 }
