@@ -550,10 +550,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameHUD
   infoText: {fileID: 716395514}
   timeText: {fileID: 881270112}
+  bottomText: {fileID: 552559026}
   eliminatedPanel: {fileID: 1431774588}
   eliminatedText: {fileID: 155214326}
   roundOverPanel: {fileID: 748344481}
   roundOverText: {fileID: 405965378}
+  spectatorController: {fileID: 961739755}
 --- !u!114 &291531658
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -893,7 +895,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
   m_AnchoredPosition: {x: 0, y: 30}
-  m_SizeDelta: {x: 430, y: 100}
+  m_SizeDelta: {x: 430, y: 150}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &540575329
 MonoBehaviour:
@@ -965,11 +967,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 540575328}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0}
-  m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 0, y: 10}
-  m_SizeDelta: {x: 200, y: 50}
-  m_Pivot: {x: 0.5, y: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: -200, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &552559026
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1024,8 +1026,8 @@ MonoBehaviour:
   m_fontSizeMin: 18
   m_fontSizeMax: 72
   m_fontStyle: 0
-  m_HorizontalAlignment: 1
-  m_VerticalAlignment: 256
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_characterHorizontalScale: 1

@@ -1,5 +1,7 @@
-using TMPro;
+﻿using TMPro;
 using UnityEngine;
+using UnityEngine.Assemblies;
+using static UnityEngine.GraphicsBuffer;
 
 public class GameHUD : MonoBehaviour
 {
@@ -8,6 +10,7 @@ public class GameHUD : MonoBehaviour
     [Header("General HUD")]
     [SerializeField] private TextMeshProUGUI infoText;
     [SerializeField] private TextMeshProUGUI timeText;
+    [SerializeField] private TextMeshProUGUI bottomText;
 
     [Header("Elimination Feedback")]
     [SerializeField] private GameObject eliminatedPanel;
@@ -19,12 +22,14 @@ public class GameHUD : MonoBehaviour
 
     [Header("Camera")]
     [SerializeField] private SpectatorController spectatorController;
+    
 
     #endregion
 
     #region Cached References
 
     private MarbleRoundState localMarble;
+    private string defaultControlsText;
 
     #endregion
 
@@ -34,6 +39,7 @@ public class GameHUD : MonoBehaviour
     {
         InitialisePanels();
         InitialiseStaticText();
+        defaultControlsText = bottomText.text;
     }
 
     private void Update()
@@ -52,7 +58,8 @@ public class GameHUD : MonoBehaviour
 
         RefreshInfoText(gameManager);
         RefreshTimeText(gameManager);
-        RefreshEliminatedPanel(gameManager);
+        RefreshEliminatedPanel();
+        RefreshControlsText();
         RefreshRoundOverPanel(gameManager);
     }
 
@@ -79,7 +86,8 @@ public class GameHUD : MonoBehaviour
         {
             eliminatedText.text =
                 "ELIMINATED\n" +
-                "Round still in progress";
+                "Round still in progress\n" +
+                "Press X to begin spectating";
         }
     }
 
@@ -172,28 +180,42 @@ public class GameHUD : MonoBehaviour
         }
     }
 
-    #endregion
-
-    #region Elimination Feedback
-
-    private void RefreshEliminatedPanel(
-        GameManager gameManager
-    )
+    private void RefreshEliminatedPanel()
     {
         if (eliminatedPanel == null)
         {
             return;
         }
 
-        bool isLocalPlayerEliminated =
-            localMarble != null &&
-            localMarble.State == ParticipantState.Eliminated;
+        bool shouldShow = spectatorController != null &&
+            spectatorController.Mode == SpectatorController.SpectatorMode.AwaitingInput;
 
-        bool shouldShowPanel =
-            isLocalPlayerEliminated &&
-            gameManager.CurrentState == GameState.InProgress;
+        eliminatedPanel.SetActive(shouldShow);
+    }
 
-        eliminatedPanel.SetActive(shouldShowPanel);
+    private void RefreshControlsText()
+    {
+        if (bottomText == null)
+           { return; }
+
+        if (spectatorController ==  null || 
+            spectatorController.Mode != SpectatorController.SpectatorMode.Spectating)
+        {
+            bottomText.text = defaultControlsText;
+            return; 
+        }
+
+        MarbleRoundState currentTarget = spectatorController.CurrentTarget;
+
+        if (currentTarget == null)
+        {
+            bottomText.text = "Spectating\nWaiting for target";
+            return;
+        }
+
+        bottomText.text =
+            $"Spectating: {currentTarget.PlayerLabel}\n" +
+            "Q / E or Arrow keys to change target";
     }
 
     #endregion
