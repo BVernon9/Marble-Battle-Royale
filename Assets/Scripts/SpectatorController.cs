@@ -1,0 +1,252 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+[RequireComponent(typeof(CameraFollow))]
+public class SpectatorController : MonoBehaviour
+{
+    #region Public Properties
+
+    public bool IsSpectating { get; private set; }
+    public MarbleRoundState CurrentTarget { get; private set; }
+
+    #endregion
+
+    #region Cached Components
+
+    private CameraFollow cameraFollow;
+
+    #endregion
+
+    #region Local References
+
+    private MarbleRoundState localMarble;
+    private readonly List<MarbleRoundState> activeTargets = new();
+
+    #endregion
+
+    #region Local State
+
+    private int currentTargetIndex = -1;
+
+    #endregion
+
+    #region Unity Lifecycle
+
+    private void Awake()
+    {
+        cameraFollow = GetComponent<CameraFollow>();
+    }
+
+    private void Update()
+    {
+        GameManager gameManager = GameManager.Instance;
+
+        if (gameManager == null || !gameManager.IsReady)
+        {
+            return;
+        }
+
+        if (localMarble == null)
+        {
+            FindLocalMarble();
+            return;
+        }
+
+        bool shouldSpectate =
+            gameManager.CurrentState == GameState.InProgress &&
+            localMarble.State == ParticipantState.Eliminated;
+
+        if (shouldSpectate && !IsSpectating)
+        {
+            EnterSpectatorMode();
+        }
+        else if (!shouldSpectate && IsSpectating)
+        {
+            ExitSpectatorMode();
+        }
+
+        if (!IsSpectating)
+        {
+            return;
+        }
+
+        ValidateCurrentTarget();
+        HandleCycleInput();
+    }
+
+    #endregion
+
+    #region Local Player Lookup
+
+    private void FindLocalMarble()
+    {
+        MarbleRoundState[] marbles =
+            FindObjectsByType<MarbleRoundState>(
+                FindObjectsSortMode.None
+            );
+
+        foreach (MarbleRoundState marble in marbles)
+        {
+            if (marble.Object == null)
+            {
+                continue;
+            }
+
+            if (!marble.Object.HasInputAuthority)
+            {
+                continue;
+            }
+
+            localMarble = marble;
+            cameraFollow.SetTarget(localMarble.transform);
+            return;
+        }
+    }
+
+    #endregion
+
+    #region Spectator State
+
+    private void EnterSpectatorMode()
+    {
+        RefreshActiveTargets();
+
+        if (activeTargets.Count == 0)
+        {
+            return;
+        }
+
+        IsSpectating = true;
+        SetTarget(0);
+    }
+
+    private void ExitSpectatorMode()
+    {
+        IsSpectating = false;
+        CurrentTarget = null;
+        currentTargetIndex = -1;
+        activeTargets.Clear();
+
+        if (localMarble != null)
+        {
+            cameraFollow.SetTarget(localMarble.transform);
+        }
+    }
+
+    #endregion
+
+    #region Target Management
+
+    private void RefreshActiveTargets()
+    {
+        activeTargets.Clear();
+
+        MarbleRoundState[] marbles =
+            FindObjectsByType<MarbleRoundState>(
+                FindObjectsSortMode.None
+            );
+
+        foreach (MarbleRoundState marble in marbles)
+        {
+            if (marble == localMarble)
+            {
+                continue;
+            }
+
+            if (marble.State != ParticipantState.Active)
+            {
+                continue;
+            }
+
+            activeTargets.Add(marble);
+        }
+    }
+
+    private void ValidateCurrentTarget()
+    {
+        if (CurrentTarget != null &&
+            CurrentTarget.State == ParticipantState.Active)
+        {
+            return;
+        }
+
+        RefreshActiveTargets();
+
+        if (activeTargets.Count == 0)
+        {
+            CurrentTarget = null;
+            currentTargetIndex = -1;
+            return;
+        }
+
+        SetTarget(0);
+    }
+
+    private void SetTarget(int targetIndex)
+    {
+        if (activeTargets.Count == 0)
+        {
+            return;
+        }
+
+        currentTargetIndex = targetIndex;
+        CurrentTarget = activeTargets[currentTargetIndex];
+
+        cameraFollow.SetTarget(CurrentTarget.transform);
+    }
+
+    #endregion
+
+    #region Input
+
+    private void HandleCycleInput()
+    {
+        if (Keyboard.current == null)
+        {
+            return;
+        }
+
+        bool cyclePrevious =
+            Keyboard.current.qKey.wasPressedThisFrame ||
+            Keyboard.current.leftArrowKey.wasPressedThisFrame;
+
+        bool cycleNext =
+            Keyboard.current.eKey.wasPressedThisFrame ||
+            Keyboard.current.rightArrowKey.wasPressedThisFrame;
+
+        if (cyclePrevious)
+        {
+            CycleTarget(-1);
+        }
+        else if (cycleNext)
+        {
+            CycleTarget(1);
+        }
+    }
+
+    private void CycleTarget(int direction)
+    {
+        RefreshActiveTargets();
+
+        if (activeTargets.Count == 0)
+        {
+            return;
+        }
+
+        int currentIndex = activeTargets.IndexOf(CurrentTarget);
+
+        if (currentIndex < 0)
+        {
+            currentIndex = 0;
+        }
+
+        int nextIndex =
+            (currentIndex + direction + activeTargets.Count) %
+            activeTargets.Count;
+
+        SetTarget(nextIndex);
+    }
+
+    #endregion
+}

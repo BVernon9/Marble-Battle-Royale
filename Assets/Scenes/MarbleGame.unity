@@ -550,10 +550,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameHUD
   infoText: {fileID: 716395514}
   timeText: {fileID: 881270112}
-  roundOverPanel: {fileID: 748344481}
-  roundOverText: {fileID: 405965378}
   eliminatedPanel: {fileID: 1431774588}
   eliminatedText: {fileID: 155214326}
+  roundOverPanel: {fileID: 748344481}
+  roundOverText: {fileID: 405965378}
 --- !u!114 &291531658
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1885,6 +1885,7 @@ GameObject:
   - component: {fileID: 961739751}
   - component: {fileID: 961739750}
   - component: {fileID: 961739754}
+  - component: {fileID: 961739755}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -2023,6 +2024,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   offset: {x: 0, y: 8, z: -10}
+--- !u!114 &961739755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 961739749}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93dcbc04f2542254fb6351936012dc9a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpectatorController
 --- !u!1 &1026676070
 GameObject:
   m_ObjectHideFlags: 0
@@ -2458,7 +2471,7 @@ MonoBehaviour:
   playerPrefab: {fileID: 4854091063392476894, guid: db4f2b927f7cd0b48b1be8f4a428753f, type: 3}
   aiPrefab: {fileID: 5874669781431665782, guid: b17c80d105e3dd74cb2e13af3a2145b5, type: 3}
   gameManagerPrefab: {fileID: 5661255044537404786, guid: 9aa1452c291c8cd41b820eaa60116b54, type: 3}
-  aiCount: 1
+  aiCount: 2
 --- !u!4 &1623719004
 Transform:
   m_ObjectHideFlags: 0
