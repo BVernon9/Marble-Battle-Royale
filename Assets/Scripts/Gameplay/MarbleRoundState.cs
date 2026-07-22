@@ -49,7 +49,7 @@ public class MarbleRoundState : NetworkBehaviour
 
     #region Unity and Fusion Lifecycle
 
-    private void Awake()
+    private void Awake()    
     {
         rb = GetComponent<Rigidbody>();
         networkRigidbody = GetComponent<NetworkRigidbody3D>();

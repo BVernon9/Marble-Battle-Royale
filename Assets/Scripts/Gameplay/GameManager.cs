@@ -224,6 +224,11 @@ public class GameManager : NetworkBehaviour
             return;
         }
 
+        if (CurrentState != GameState.RoundOver)
+        {
+            return;
+        }
+
         if (SpawnManager.Instance != null)
         {
             SpawnManager.Instance.RandomiseMarbleRespawns();
