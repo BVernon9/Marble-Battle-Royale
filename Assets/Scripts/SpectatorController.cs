@@ -7,7 +7,15 @@ public class SpectatorController : MonoBehaviour
 {
     #region Public Properties
 
-    public bool IsSpectating { get; private set; }
+    public enum SpectatorMode
+    {
+        Inactive,
+        AwaitingInput,
+        Spectating
+    }
+
+    public SpectatorMode Mode {  get; private set; }
+    public bool IsSpectating => Mode == SpectatorMode.Spectating;
     public MarbleRoundState CurrentTarget { get; private set; }
 
     #endregion
@@ -57,22 +65,27 @@ public class SpectatorController : MonoBehaviour
             gameManager.CurrentState == GameState.InProgress &&
             localMarble.State == ParticipantState.Eliminated;
 
-        if (shouldSpectate && !IsSpectating)
+        if (shouldSpectate && Mode == SpectatorMode.Inactive)
         {
-            EnterSpectatorMode();
+            Mode = SpectatorMode.AwaitingInput;
         }
-        else if (!shouldSpectate && IsSpectating)
+        else if (!shouldSpectate &&
+                 Mode != SpectatorMode.Inactive)
         {
             ExitSpectatorMode();
         }
 
-        if (!IsSpectating)
+        switch (Mode)
         {
-            return;
-        }
+            case SpectatorMode.AwaitingInput:
+                HandleStartSpectatingInput();
+                break;
 
-        ValidateCurrentTarget();
-        HandleCycleInput();
+            case SpectatorMode.Spectating:
+                ValidateCurrentTarget();
+                HandleCycleInput();
+                break;
+        }
     }
 
     #endregion
@@ -117,13 +130,13 @@ public class SpectatorController : MonoBehaviour
             return;
         }
 
-        IsSpectating = true;
+        Mode = SpectatorMode.Spectating;
         SetTarget(0);
     }
 
     private void ExitSpectatorMode()
     {
-        IsSpectating = false;
+        Mode = SpectatorMode.Inactive;
         CurrentTarget = null;
         currentTargetIndex = -1;
         activeTargets.Clear();
@@ -200,6 +213,18 @@ public class SpectatorController : MonoBehaviour
 
     #region Input
 
+    private void HandleStartSpectatingInput()
+    {
+        if (Keyboard.current == null)
+        {
+            return;
+        }
+
+        if (Keyboard.current.xKey.wasPressedThisFrame)
+        {
+            EnterSpectatorMode();
+        }
+    }
     private void HandleCycleInput()
     {
         if (Keyboard.current == null)

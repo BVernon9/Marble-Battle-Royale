@@ -17,6 +17,9 @@ public class GameHUD : MonoBehaviour
     [SerializeField] private GameObject roundOverPanel;
     [SerializeField] private TextMeshProUGUI roundOverText;
 
+    [Header("Camera")]
+    [SerializeField] private SpectatorController spectatorController;
+
     #endregion
 
     #region Cached References
