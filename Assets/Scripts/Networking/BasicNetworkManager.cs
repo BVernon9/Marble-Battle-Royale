@@ -81,15 +81,29 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         if (runner.IsServer)
         {
+
             SpawnGameManagerIfNeeded(runner);
+
+            if (runner.TryGetPlayerObject(player, out _))
+                { return; }
+
+            GameManager gameManager = GameManager.Instance;
+
+            if (gameManager == null ||
+                !gameManager.IsReady ||
+                gameManager.CurrentState != GameState.Waiting)
+            {
+                Debug.Log(
+                    $"Player {player} joined while round in progress."
+                    );
+
+                return;
+            }
 
             if (!HasSpawnManager())
             {
                 return;
             }
-
-            if (runner.TryGetPlayerObject(player, out _))
-                { return; }
 
             Vector3 spawnPosition = SpawnManager.Instance.GetRandomSpawnPosition();
 
