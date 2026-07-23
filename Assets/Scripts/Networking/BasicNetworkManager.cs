@@ -1,12 +1,14 @@
-using UnityEngine;
-using UnityEngine.InputSystem;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using Fusion;
 using Fusion.Sockets;
-using System.Threading.Tasks;
-using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 {
+    #region Serialized Fields
+
     [Header("Prefabs")]
     [SerializeField] private NetworkObject playerPrefab;
     [SerializeField] private NetworkObject aiPrefab;
@@ -15,264 +17,21 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     [Header("AI Settings")]
     [SerializeField] private int aiCount = 1;
 
-    private bool aiMarblesSpawned = false;
-    private NetworkRunner runner;
-    private int nextPlayerDisplayNumber = 1;
-    private int nextAIDisplayNumber = 1;
-    private NetworkObject spawnedGameManager;
-    private readonly HashSet<PlayerRef> pendingPlayers = new();
+    #endregion
+
+    #region Singleton
 
     public static BasicNetworkManager Instance { get; private set; }
 
+    #endregion
+
+    #region Public Properties
+
     public bool IsServer
     {
-        get 
+        get
         {
             return runner != null && runner.IsServer;
-        }
-    }
-
-    private bool HasSpawnManager()
-    {
-        if (SpawnManager.Instance != null)
-        {
-            return true;
-        }
-
-        Debug.LogError("Cannot spawn marbles: SpawnManager instance is missing.");
-        return false;
-    }
-
-    private void Awake()
-    {
-        Instance = this;
-    }
-
-
-    private async void Start()
-    {
-        await StartFusionSession();
-    }
-
-    private async Task StartFusionSession()
-    {
-        runner = gameObject.AddComponent<NetworkRunner>();
-        runner.AddCallbacks(this);
-
-        var result = await runner.StartGame(new StartGameArgs
-        {
-            GameMode = GameMode.AutoHostOrClient,
-            SessionName = "PhotonTestRoom",
-            SceneManager = gameObject.AddComponent<NetworkSceneManagerDefault>()
-        });
-
-        if (result.Ok)
-        {
-            Debug.Log("Fusion session started successfully.");
-        }
-        else
-        {
-            Debug.LogError($"Fusion failed to start: {result.ShutdownReason}");
-        }
-    }
-
-    public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
-    {
-        Debug.Log($"Player joined: {player}. Local player is: {runner.LocalPlayer}. IsServer: {runner.IsServer}");
-
-        if (runner.IsServer)
-        {
-
-            SpawnGameManagerIfNeeded(runner);
-
-            if (runner.TryGetPlayerObject(player, out _))
-                { return; }
-
-            GameManager gameManager = GameManager.Instance;
-
-            if (gameManager == null ||
-                !gameManager.IsReady ||
-                gameManager.CurrentState != GameState.Waiting)
-            {
-                pendingPlayers.Add(player);
-
-                return;
-            }
-
-            if (!HasSpawnManager())
-            {
-                return;
-            }
-
-            SpawnPlayerMarble(runner, player);
-            SpawnAIMarbles(runner);
-        }
-    }
-
-    private void SpawnGameManagerIfNeeded(NetworkRunner runner)
-    {
-        if (spawnedGameManager != null)
-        {
-            return;
-        }
-
-        if (gameManagerPrefab == null)
-        {
-            Debug.LogError("Cannot spawn GameManager: gameManagerPrefab is not assigned.");
-            return;
-        }
-
-        spawnedGameManager = runner.Spawn(
-            gameManagerPrefab,
-            Vector3.zero,
-            Quaternion.identity
-        );
-    }
-
-    private void SpawnPlayerMarble(
-        NetworkRunner runner,
-        PlayerRef player)
-    {
-        Vector3 spawnPosition = SpawnManager.Instance.GetRandomSpawnPosition();
-
-        NetworkObject spawnedPlayer = runner.Spawn(
-            playerPrefab,
-            spawnPosition,
-            Quaternion.identity,
-            player
-        );
-
-        //register spawned marble
-        runner.SetPlayerObject(player, spawnedPlayer);
-        pendingPlayers.Remove(player);
-
-        MarbleRoundState marbleState = spawnedPlayer.GetComponent<MarbleRoundState>();
-
-        if (marbleState != null)
-        {
-            int playerDisplayNumber = nextPlayerDisplayNumber;
-
-            marbleState.SetPlayerNumber(player.RawEncoded);
-            marbleState.SetPlayerLabel($"Player {playerDisplayNumber}");
-            marbleState.SetRespawnPosition(spawnPosition);
-
-            nextPlayerDisplayNumber++;
-        }
-    }
-
-    public void SpawnPendingPlayers()
-    {
-        if (runner == null || !runner.IsServer) { return; }
-
-        GameManager gameManager = GameManager.Instance;
-
-        if (gameManager == null ||
-            !gameManager.IsReady ||
-            gameManager.CurrentState != GameState.Waiting)
-        { return; }
-
-        if (!HasSpawnManager()) { return; }
-
-        List<PlayerRef> playersToSpawn =
-            new List<PlayerRef>(pendingPlayers);
-
-        foreach (PlayerRef player in playersToSpawn)
-        {
-            if (runner.TryGetPlayerObject(player, out _))
-            {
-                pendingPlayers.Remove(player);
-                continue;
-            }
-
-            SpawnPlayerMarble(runner, player);
-        }
-    }
-
-    private void SpawnAIMarbles(NetworkRunner runner)
-    {
-        if (aiMarblesSpawned)
-        {
-            return;
-        }
-
-        if (!HasSpawnManager())
-        {
-            return;
-        }
-
-        for (int i = 0; i < aiCount; i++)
-        {
-
-            Vector3 aiSpawnPosition = SpawnManager.Instance.GetRandomSpawnPosition();
-
-            NetworkObject spawnedAI = runner.Spawn(
-                aiPrefab,
-                aiSpawnPosition,
-                Quaternion.identity
-            );
-
-            MarbleRoundState marbleState = spawnedAI.GetComponent<MarbleRoundState>();
-
-            if (marbleState != null)
-            {
-                int aiDisplayNumber = nextAIDisplayNumber;
-
-                marbleState.SetPlayerNumber(aiDisplayNumber);
-                marbleState.SetPlayerLabel($"AI {aiDisplayNumber}");
-                marbleState.SetRespawnPosition(aiSpawnPosition);
-
-                nextAIDisplayNumber++;
-            }
-        }
-        aiMarblesSpawned = true;
-    }
-
-    public void OnInput(NetworkRunner runner, NetworkInput input)
-    {
-        Vector2 movement = Vector2.zero;
-
-        if (Keyboard.current != null)
-        {
-            if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed)
-                movement.y += 1f;
-
-            if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed)
-                movement.y -= 1f;
-
-            if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed)
-                movement.x += 1f;
-
-            if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed)
-                movement.x -= 1f;
-        }
-
-        MarbleInputData inputData = new MarbleInputData
-        {
-            Movement = movement.normalized
-        };
-
-        input.Set(inputData);
-    }
-
-    public void OnPlayerLeft(NetworkRunner runner, PlayerRef player) 
-    {
-        if (!runner.IsServer)
-        { return; }
-
-        pendingPlayers.Remove(player);
-
-        bool hadSpawnedMarble = runner.TryGetPlayerObject(
-            player,
-            out NetworkObject marbleObject
-        );
-
-        if (hadSpawnedMarble)
-        {
-            MarbleRoundState leavingMarble =
-                marbleObject.GetComponent<MarbleRoundState>();
-
-            runner.Despawn(marbleObject);
-            GameManager.Instance?.ParticipantLeft(leavingMarble);
         }
     }
 
@@ -295,9 +54,11 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
             bool hasPlayerObject =
                 runner.TryGetPlayerObject(
                     runner.LocalPlayer,
-                    out NetworkObject playerObject) && playerObject != null;
+                    out NetworkObject playerObject
+                ) &&
+                playerObject != null;
 
-            bool roundLocked = 
+            bool roundLocked =
                 gameManager.CurrentState == GameState.Countdown ||
                 gameManager.CurrentState == GameState.InProgress;
 
@@ -305,35 +66,494 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         }
     }
 
-    public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
+    #endregion
 
-    public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason) { }
+    #region Local State
 
-    public void OnConnectedToServer(NetworkRunner runner) { }
+    private NetworkRunner runner;
+    private NetworkObject spawnedGameManager;
 
-    public void OnDisconnectedFromServer(NetworkRunner runner, NetDisconnectReason reason) { }
+    private readonly HashSet<PlayerRef> pendingPlayers = new();
 
-    public void OnConnectRequest(NetworkRunner runner, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token) { }
+    private bool aiMarblesSpawned;
+    private int nextPlayerDisplayNumber = 1;
+    private int nextAIDisplayNumber = 1;
 
-    public void OnConnectFailed(NetworkRunner runner, NetAddress remoteAddress, NetConnectFailedReason reason) { }
+    #endregion
 
-    public void OnUserSimulationMessage(NetworkRunner runner, SimulationMessagePtr message) { }
+    #region Unity Lifecycle
 
-    public void OnSessionListUpdated(NetworkRunner runner, List<SessionInfo> sessionList) { }
+    private void Awake()
+    {
+        Instance = this;
+    }
 
-    public void OnCustomAuthenticationResponse(NetworkRunner runner, Dictionary<string, object> data) { }
+    private async void Start()
+    {
+        await StartFusionSession();
+    }
 
-    public void OnHostMigration(NetworkRunner runner, HostMigrationToken hostMigrationToken) { }
+    #endregion
 
-    public void OnSceneLoadDone(NetworkRunner runner) { }
+    #region Session Setup
 
-    public void OnSceneLoadStart(NetworkRunner runner) { }
+    private async Task StartFusionSession()
+    {
+        runner = gameObject.AddComponent<NetworkRunner>();
+        runner.AddCallbacks(this);
 
-    public void OnObjectEnterAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player) { }
+        StartGameResult result =
+            await runner.StartGame(
+                new StartGameArgs
+                {
+                    GameMode = GameMode.AutoHostOrClient,
+                    SessionName = "PhotonTestRoom",
+                    SceneManager =
+                        gameObject.AddComponent<
+                            NetworkSceneManagerDefault
+                        >()
+                }
+            );
 
-    public void OnObjectExitAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player) { }
+        if (result.Ok)
+        {
+            Debug.Log(
+                "Fusion session started successfully."
+            );
+            return;
+        }
 
-    public void OnReliableDataReceived(NetworkRunner runner, PlayerRef player, ReliableKey key, System.ArraySegment<byte> data) { }
+        Debug.LogError(
+            $"Fusion failed to start: {result.ShutdownReason}"
+        );
+    }
 
-    public void OnReliableDataProgress(NetworkRunner runner, PlayerRef player, ReliableKey key, float progress) { }
+    #endregion
+
+    #region Player Lifecycle
+
+    public void OnPlayerJoined(
+        NetworkRunner runner,
+        PlayerRef player
+    )
+    {
+        Debug.Log(
+            $"Player joined: {player}. " +
+            $"Local player is: {runner.LocalPlayer}. " +
+            $"IsServer: {runner.IsServer}"
+        );
+
+        if (!runner.IsServer)
+        {
+            return;
+        }
+
+        SpawnGameManagerIfNeeded(runner);
+
+        if (runner.TryGetPlayerObject(player, out _))
+        {
+            return;
+        }
+
+        GameManager gameManager = GameManager.Instance;
+
+        if (gameManager == null ||
+            !gameManager.IsReady ||
+            gameManager.CurrentState != GameState.Waiting)
+        {
+            pendingPlayers.Add(player);
+            return;
+        }
+
+        if (!HasSpawnManager())
+        {
+            return;
+        }
+
+        SpawnPlayerMarble(runner, player);
+        SpawnAIMarbles(runner);
+    }
+
+    public void OnPlayerLeft(
+        NetworkRunner runner,
+        PlayerRef player
+    )
+    {
+        if (!runner.IsServer)
+        {
+            return;
+        }
+
+        pendingPlayers.Remove(player);
+
+        bool hadSpawnedMarble =
+            runner.TryGetPlayerObject(
+                player,
+                out NetworkObject marbleObject
+            );
+
+        if (!hadSpawnedMarble)
+        {
+            return;
+        }
+
+        MarbleRoundState leavingMarble =
+            marbleObject.GetComponent<MarbleRoundState>();
+
+        runner.Despawn(marbleObject);
+
+        GameManager.Instance?.ParticipantLeft(
+            leavingMarble
+        );
+    }
+
+    #endregion
+
+    #region Game Manager Spawning
+
+    private void SpawnGameManagerIfNeeded(
+        NetworkRunner runner
+    )
+    {
+        if (spawnedGameManager != null)
+        {
+            return;
+        }
+
+        if (gameManagerPrefab == null)
+        {
+            Debug.LogError(
+                "Cannot spawn GameManager: " +
+                "gameManagerPrefab is not assigned."
+            );
+            return;
+        }
+
+        spawnedGameManager = runner.Spawn(
+            gameManagerPrefab,
+            Vector3.zero,
+            Quaternion.identity
+        );
+    }
+
+    #endregion
+
+    #region Player Spawning
+
+    private void SpawnPlayerMarble(
+        NetworkRunner runner,
+        PlayerRef player
+    )
+    {
+        Vector3 spawnPosition =
+            SpawnManager.Instance.GetRandomSpawnPosition();
+
+        NetworkObject spawnedPlayer = runner.Spawn(
+            playerPrefab,
+            spawnPosition,
+            Quaternion.identity,
+            player
+        );
+
+        runner.SetPlayerObject(player, spawnedPlayer);
+        pendingPlayers.Remove(player);
+
+        MarbleRoundState marbleState =
+            spawnedPlayer.GetComponent<MarbleRoundState>();
+
+        if (marbleState == null)
+        {
+            return;
+        }
+
+        int playerDisplayNumber =
+            nextPlayerDisplayNumber;
+
+        marbleState.SetPlayerNumber(player.RawEncoded);
+        marbleState.SetPlayerLabel(
+            $"Player {playerDisplayNumber}"
+        );
+        marbleState.SetRespawnPosition(spawnPosition);
+
+        nextPlayerDisplayNumber++;
+    }
+
+    public void SpawnPendingPlayers()
+    {
+        if (runner == null || !runner.IsServer)
+        {
+            return;
+        }
+
+        GameManager gameManager = GameManager.Instance;
+
+        if (gameManager == null ||
+            !gameManager.IsReady ||
+            gameManager.CurrentState != GameState.Waiting)
+        {
+            return;
+        }
+
+        if (!HasSpawnManager())
+        {
+            return;
+        }
+
+        List<PlayerRef> playersToSpawn =
+            new List<PlayerRef>(pendingPlayers);
+
+        foreach (PlayerRef player in playersToSpawn)
+        {
+            if (runner.TryGetPlayerObject(player, out _))
+            {
+                pendingPlayers.Remove(player);
+                continue;
+            }
+
+            SpawnPlayerMarble(runner, player);
+        }
+    }
+
+    private bool HasSpawnManager()
+    {
+        if (SpawnManager.Instance != null)
+        {
+            return true;
+        }
+
+        Debug.LogError(
+            "Cannot spawn marbles: " +
+            "SpawnManager instance is missing."
+        );
+
+        return false;
+    }
+
+    #endregion
+
+    #region AI Spawning
+
+    private void SpawnAIMarbles(
+        NetworkRunner runner
+    )
+    {
+        if (aiMarblesSpawned)
+        {
+            return;
+        }
+
+        if (!HasSpawnManager())
+        {
+            return;
+        }
+
+        for (int i = 0; i < aiCount; i++)
+        {
+            Vector3 aiSpawnPosition =
+                SpawnManager.Instance
+                    .GetRandomSpawnPosition();
+
+            NetworkObject spawnedAI = runner.Spawn(
+                aiPrefab,
+                aiSpawnPosition,
+                Quaternion.identity
+            );
+
+            MarbleRoundState marbleState =
+                spawnedAI.GetComponent<MarbleRoundState>();
+
+            if (marbleState == null)
+            {
+                continue;
+            }
+
+            int aiDisplayNumber =
+                nextAIDisplayNumber;
+
+            marbleState.SetPlayerNumber(
+                aiDisplayNumber
+            );
+            marbleState.SetPlayerLabel(
+                $"AI {aiDisplayNumber}"
+            );
+            marbleState.SetRespawnPosition(
+                aiSpawnPosition
+            );
+
+            nextAIDisplayNumber++;
+        }
+
+        aiMarblesSpawned = true;
+    }
+
+    #endregion
+
+    #region Input
+
+    public void OnInput(
+        NetworkRunner runner,
+        NetworkInput input
+    )
+    {
+        Vector2 movement = Vector2.zero;
+
+        if (Keyboard.current != null)
+        {
+            if (Keyboard.current.wKey.isPressed ||
+                Keyboard.current.upArrowKey.isPressed)
+            {
+                movement.y += 1f;
+            }
+
+            if (Keyboard.current.sKey.isPressed ||
+                Keyboard.current.downArrowKey.isPressed)
+            {
+                movement.y -= 1f;
+            }
+
+            if (Keyboard.current.dKey.isPressed ||
+                Keyboard.current.rightArrowKey.isPressed)
+            {
+                movement.x += 1f;
+            }
+
+            if (Keyboard.current.aKey.isPressed ||
+                Keyboard.current.leftArrowKey.isPressed)
+            {
+                movement.x -= 1f;
+            }
+        }
+
+        MarbleInputData inputData =
+            new MarbleInputData
+            {
+                Movement = movement.normalized
+            };
+
+        input.Set(inputData);
+    }
+
+    #endregion
+
+    #region Fusion Callbacks
+
+    public void OnInputMissing(
+        NetworkRunner runner,
+        PlayerRef player,
+        NetworkInput input
+    )
+    {
+    }
+
+    public void OnShutdown(
+        NetworkRunner runner,
+        ShutdownReason shutdownReason
+    )
+    {
+    }
+
+    public void OnConnectedToServer(
+        NetworkRunner runner
+    )
+    {
+    }
+
+    public void OnDisconnectedFromServer(
+        NetworkRunner runner,
+        NetDisconnectReason reason
+    )
+    {
+    }
+
+    public void OnConnectRequest(
+        NetworkRunner runner,
+        NetworkRunnerCallbackArgs.ConnectRequest request,
+        byte[] token
+    )
+    {
+    }
+
+    public void OnConnectFailed(
+        NetworkRunner runner,
+        NetAddress remoteAddress,
+        NetConnectFailedReason reason
+    )
+    {
+    }
+
+    public void OnUserSimulationMessage(
+        NetworkRunner runner,
+        SimulationMessagePtr message
+    )
+    {
+    }
+
+    public void OnSessionListUpdated(
+        NetworkRunner runner,
+        List<SessionInfo> sessionList
+    )
+    {
+    }
+
+    public void OnCustomAuthenticationResponse(
+        NetworkRunner runner,
+        Dictionary<string, object> data
+    )
+    {
+    }
+
+    public void OnHostMigration(
+        NetworkRunner runner,
+        HostMigrationToken hostMigrationToken
+    )
+    {
+    }
+
+    public void OnSceneLoadDone(
+        NetworkRunner runner
+    )
+    {
+    }
+
+    public void OnSceneLoadStart(
+        NetworkRunner runner
+    )
+    {
+    }
+
+    public void OnObjectEnterAOI(
+        NetworkRunner runner,
+        NetworkObject obj,
+        PlayerRef player
+    )
+    {
+    }
+
+    public void OnObjectExitAOI(
+        NetworkRunner runner,
+        NetworkObject obj,
+        PlayerRef player
+    )
+    {
+    }
+
+    public void OnReliableDataReceived(
+        NetworkRunner runner,
+        PlayerRef player,
+        ReliableKey key,
+        System.ArraySegment<byte> data
+    )
+    {
+    }
+
+    public void OnReliableDataProgress(
+        NetworkRunner runner,
+        PlayerRef player,
+        ReliableKey key,
+        float progress
+    )
+    {
+    }
+
+    #endregion
 }
