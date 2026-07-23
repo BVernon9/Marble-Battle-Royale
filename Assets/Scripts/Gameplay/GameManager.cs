@@ -252,7 +252,7 @@ public class GameManager : NetworkBehaviour
 
     #endregion
 
-    #region Elimination + Leaving Handling
+    #region Elimination and Leaving Handling
 
     public void PlayerEliminated()
     {
@@ -313,6 +313,33 @@ public class GameManager : NetworkBehaviour
     public void ParticipantLeft()
     {
         if (!CanModifyState()) { return; }
+
+        switch(CurrentState)
+        {
+            case GameState.Countdown:
+                if (FindAllMarbles().Length < 2) { CancelCountdown(); }
+                break;
+
+            case GameState.InProgress:
+                RecalculateActiveParticipants();
+                break;
+        }
+    }
+
+    private void CancelCountdown()
+    {
+        MarbleRoundState[] marbles = FindAllMarbles();
+
+        foreach (MarbleRoundState marble in marbles)
+        {
+            marble.ReturnToWaiting();
+        }
+
+        CountdownTimeRemaining = 0f;
+        PlayersRemaining = 0;
+
+        SetState(GameState.Waiting);
+        BasicNetworkManager.Instance?.SpawnPendingPlayers();
     }
 
     private void RecalculateActiveParticipants()

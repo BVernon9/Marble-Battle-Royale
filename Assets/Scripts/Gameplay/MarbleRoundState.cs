@@ -154,6 +154,13 @@ public class MarbleRoundState : NetworkBehaviour
         resetRequested = true;
     }
 
+    public void ReturnToWaiting()
+    {
+        if (Object == null || !Object.HasStateAuthority) { return; }
+
+        State = ParticipantState.Waiting;
+    }
+
     private void TryEliminate()
     {
         if (State != ParticipantState.Active)

@@ -261,13 +261,16 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         pendingPlayers.Remove(player);
 
-        if (runner.TryGetPlayerObject(player,
-            out NetworkObject marbleObject))
-        {
-            runner.Despawn(marbleObject);
-        }
+        bool hadSpawnedMarble = runner.TryGetPlayerObject(
+            player,
+            out NetworkObject marbleObject
+        );
 
-        GameManager.Instance?.ParticipantLeft();
+        if (hadSpawnedMarble)
+        {
+            runner.Despawn(marbleObject );
+            GameManager.Instance?.ParticipantLeft();
+        }
     }
 
     public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
