@@ -19,11 +19,20 @@ public class GameManager : NetworkBehaviour
 
     #region Networked Properties
 
-    [Networked] public GameState CurrentState { get; private set; }
-    [Networked] public float RoundElapsedTime { get; private set; }
-    [Networked] public float CountdownTimeRemaining { get; private set; }
-    [Networked] public int PlayersRemaining { get; private set; }
-    [Networked] public int WinningPlayerNumber { get; private set; } = -1;
+    [Networked]
+    public GameState CurrentState { get; private set; }
+
+    [Networked]
+    public float RoundElapsedTime { get; private set; }
+
+    [Networked]
+    public float CountdownTimeRemaining { get; private set; }
+
+    [Networked]
+    public int PlayersRemaining { get; private set; }
+
+    [Networked]
+    public int WinningPlayerNumber { get; private set; } = -1;
 
     #endregion
 
@@ -95,9 +104,11 @@ public class GameManager : NetworkBehaviour
             return;
         }
 
-        BasicNetworkManager networkManager = BasicNetworkManager.Instance;
+        BasicNetworkManager networkManager =
+            BasicNetworkManager.Instance;
 
-        if (networkManager == null || !networkManager.IsServer)
+        if (networkManager == null ||
+            !networkManager.IsServer)
         {
             return;
         }
@@ -115,7 +126,7 @@ public class GameManager : NetworkBehaviour
 
     #endregion
 
-    #region Network State Authority
+    #region Authority Helpers
 
     private bool CanModifyState()
     {
@@ -188,7 +199,8 @@ public class GameManager : NetworkBehaviour
         if (marbles.Length < 2)
         {
             Debug.LogWarning(
-                "Cannot start round: waiting for at least two marbles."
+                "Cannot start round: " +
+                "waiting for at least two marbles."
             );
 
             return;
@@ -207,12 +219,17 @@ public class GameManager : NetworkBehaviour
         SetState(GameState.Countdown);
     }
 
-    private void EndRound(MarbleRoundState excludedMarble = null)
+    private void EndRound(
+        MarbleRoundState excludedMarble = null
+    )
     {
-        MarbleRoundState winner = FindWinner(excludedMarble);
+        MarbleRoundState winner =
+            FindWinner(excludedMarble);
 
         WinningPlayerNumber =
-            winner != null ? winner.PlayerNumber : -1;
+            winner != null
+                ? winner.PlayerNumber
+                : -1;
 
         SetState(GameState.RoundOver);
     }
@@ -247,12 +264,30 @@ public class GameManager : NetworkBehaviour
         PlayersRemaining = 0;
 
         SetState(GameState.Waiting);
+
+        BasicNetworkManager.Instance?.SpawnPendingPlayers();
+    }
+
+    private void CancelCountdown()
+    {
+        MarbleRoundState[] marbles = FindAllMarbles();
+
+        foreach (MarbleRoundState marble in marbles)
+        {
+            marble.ReturnToWaiting();
+        }
+
+        CountdownTimeRemaining = 0f;
+        PlayersRemaining = 0;
+
+        SetState(GameState.Waiting);
+
         BasicNetworkManager.Instance?.SpawnPendingPlayers();
     }
 
     #endregion
 
-    #region Elimination and Leaving Handling
+    #region Participant Events
 
     public void PlayerEliminated()
     {
@@ -269,6 +304,40 @@ public class GameManager : NetworkBehaviour
         RecalculateActiveParticipants();
     }
 
+    public void ParticipantLeft(
+        MarbleRoundState leavingMarble
+    )
+    {
+        if (!CanModifyState())
+        {
+            return;
+        }
+
+        switch (CurrentState)
+        {
+            case GameState.Countdown:
+                int remainingMarbles =
+                    CountMarblesExcluding(leavingMarble);
+
+                if (remainingMarbles < 2)
+                {
+                    CancelCountdown();
+                }
+                else
+                {
+                    PlayersRemaining = remainingMarbles;
+                }
+
+                break;
+
+            case GameState.InProgress:
+                RecalculateActiveParticipants(
+                    leavingMarble
+                );
+                break;
+        }
+    }
+
     public void SetPlayersRemaining(int playerCount)
     {
         if (!CanModifyState())
@@ -278,6 +347,25 @@ public class GameManager : NetworkBehaviour
 
         PlayersRemaining = playerCount;
     }
+
+    private void RecalculateActiveParticipants(
+        MarbleRoundState excludedMarble = null
+    )
+    {
+        PlayersRemaining =
+            CountActiveMarblesExcluding(
+                excludedMarble
+            );
+
+        if (PlayersRemaining <= 1)
+        {
+            EndRound(excludedMarble);
+        }
+    }
+
+    #endregion
+
+    #region Participant Queries
 
     private int CountActiveMarbles()
     {
@@ -295,13 +383,61 @@ public class GameManager : NetworkBehaviour
         return activeCount;
     }
 
-    private MarbleRoundState FindWinner(MarbleRoundState excludedMarble = null)
+    private int CountMarblesExcluding(
+        MarbleRoundState excludedMarble
+    )
+    {
+        MarbleRoundState[] marbles = FindAllMarbles();
+        int count = 0;
+
+        foreach (MarbleRoundState marble in marbles)
+        {
+            if (marble == excludedMarble)
+            {
+                continue;
+            }
+
+            count++;
+        }
+
+        return count;
+    }
+
+    private int CountActiveMarblesExcluding(
+        MarbleRoundState excludedMarble = null
+    )
+    {
+        MarbleRoundState[] marbles = FindAllMarbles();
+        int activeCount = 0;
+
+        foreach (MarbleRoundState marble in marbles)
+        {
+            if (marble == excludedMarble)
+            {
+                continue;
+            }
+
+            if (marble.State == ParticipantState.Active)
+            {
+                activeCount++;
+            }
+        }
+
+        return activeCount;
+    }
+
+    private MarbleRoundState FindWinner(
+        MarbleRoundState excludedMarble = null
+    )
     {
         MarbleRoundState[] marbles = FindAllMarbles();
 
         foreach (MarbleRoundState marble in marbles)
         {
-            if (marble == excludedMarble) { continue; }
+            if (marble == excludedMarble)
+            {
+                continue;
+            }
 
             if (marble.State == ParticipantState.Active)
             {
@@ -311,83 +447,6 @@ public class GameManager : NetworkBehaviour
 
         return null;
     }
-
-    public void ParticipantLeft(MarbleRoundState leavingMarble)
-    {
-        if (!CanModifyState()) { return; }
-
-        switch(CurrentState)
-        {
-            case GameState.Countdown:
-                int remainingMarbles = CountMarblesExcluding(leavingMarble);
-
-                if (remainingMarbles < 2) { CancelCountdown(); }
-
-                else { PlayersRemaining = remainingMarbles; }
-
-                break;
-
-            case GameState.InProgress:
-                RecalculateActiveParticipants(leavingMarble);
-                break;
-        }
-    }
-
-    private int CountMarblesExcluding(MarbleRoundState excludedMarble)
-    {
-        MarbleRoundState[] marbles = FindAllMarbles();
-        int count = 0;
-
-        foreach (MarbleRoundState marble in marbles)
-        {
-            if (marble == excludedMarble) { continue; }
-
-            count++;
-        }
-
-        return count;
-    }
-
-    private int CountActiveMarblesExcluding(MarbleRoundState excludedMarble = null)
-    {
-        MarbleRoundState[] marbles = FindAllMarbles();
-        int activeCount = 0;
-
-        foreach (MarbleRoundState marble in marbles)
-        {
-            if (marble == excludedMarble) { continue; }
-
-            if (marble.State == ParticipantState.Active) { activeCount++; }
-        }
-
-        return activeCount;
-    }
-    private void CancelCountdown()
-    {
-        MarbleRoundState[] marbles = FindAllMarbles();
-
-        foreach (MarbleRoundState marble in marbles)
-        {
-            marble.ReturnToWaiting();
-        }
-
-        CountdownTimeRemaining = 0f;
-        PlayersRemaining = 0;
-
-        SetState(GameState.Waiting);
-        BasicNetworkManager.Instance?.SpawnPendingPlayers();
-    }
-
-    private void RecalculateActiveParticipants(MarbleRoundState excludedMarble = null)
-    {
-        PlayersRemaining = CountActiveMarblesExcluding(excludedMarble);
-
-        if (PlayersRemaining <= 1) { EndRound(excludedMarble); }
-    }
-
-    #endregion
-
-    #region Marble Queries
 
     private static MarbleRoundState[] FindAllMarbles()
     {
