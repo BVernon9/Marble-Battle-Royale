@@ -209,7 +209,7 @@ public class GameManager : NetworkBehaviour
 
     private void EndRound(MarbleRoundState excludedMarble = null)
     {
-        MarbleRoundState winner = FindWinner();
+        MarbleRoundState winner = FindWinner(excludedMarble);
 
         WinningPlayerNumber =
             winner != null ? winner.PlayerNumber : -1;

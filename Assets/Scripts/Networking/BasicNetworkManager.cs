@@ -271,7 +271,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
             MarbleRoundState leavingMarble =
                 marbleObject.GetComponent<MarbleRoundState>();
 
-            runner.Despawn(marbleObject );
+            runner.Despawn(marbleObject);
             GameManager.Instance?.ParticipantLeft(leavingMarble);
         }
     }
