@@ -310,20 +310,40 @@ public class GameManager : NetworkBehaviour
         return null;
     }
 
-    public void ParticipantLeft()
+    public void ParticipantLeft(MarbleRoundState leavingMarble)
     {
         if (!CanModifyState()) { return; }
 
         switch(CurrentState)
         {
             case GameState.Countdown:
-                if (FindAllMarbles().Length < 2) { CancelCountdown(); }
+                int remainingMarbles = CountMarblesExcluding(leavingMarble);
+
+                if (remainingMarbles < 2) { CancelCountdown(); }
+
+                else { PlayersRemaining = remainingMarbles; }
+
                 break;
 
             case GameState.InProgress:
                 RecalculateActiveParticipants();
                 break;
         }
+    }
+
+    private int CountMarblesExcluding(MarbleRoundState excludedMarble)
+    {
+        MarbleRoundState[] marbles = FindAllMarbles();
+        int count = 0;
+
+        foreach (MarbleRoundState marble in marbles)
+        {
+            if (marble == excludedMarble) { continue; }
+
+            count++;
+        }
+
+        return count;
     }
 
     private void CancelCountdown()
@@ -342,9 +362,9 @@ public class GameManager : NetworkBehaviour
         BasicNetworkManager.Instance?.SpawnPendingPlayers();
     }
 
-    private void RecalculateActiveParticipants()
+    private void RecalculateActiveParticipants(MarbleRoundState excludedMarble = null)
     {
-        PlayersRemaining = CountActiveMarbles();
+        PlayersRemaining = CountMarblesExcluding(excludedMarble);
 
         if (PlayersRemaining <= 1) { EndRound(); }
     }
