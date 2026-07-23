@@ -10,7 +10,9 @@ public class MarbleRoundState : NetworkBehaviour
 
     [Header("Round Settings")]
     [SerializeField] private float fallYLevel = -5f;
-    [SerializeField] private Vector3 respawnPosition = new Vector3(0f, 1f, 0f);
+    [SerializeField]
+    private Vector3 respawnPosition =
+        new Vector3(0f, 1f, 0f);
 
     [Header("Player Information")]
     [SerializeField] private string displayLabel = "Marble";
@@ -49,10 +51,11 @@ public class MarbleRoundState : NetworkBehaviour
 
     #region Unity and Fusion Lifecycle
 
-    private void Awake()    
+    private void Awake()
     {
         rb = GetComponent<Rigidbody>();
-        networkRigidbody = GetComponent<NetworkRigidbody3D>();
+        networkRigidbody =
+            GetComponent<NetworkRigidbody3D>();
         marbleRenderer = GetComponent<Renderer>();
 
         defaultConstraints = rb.constraints;
@@ -90,7 +93,8 @@ public class MarbleRoundState : NetworkBehaviour
         }
 
         bool isRoundInProgress =
-            gameManager.CurrentState == GameState.InProgress;
+            gameManager.CurrentState ==
+            GameState.InProgress;
 
         SetPreRoundLock(!isRoundInProgress);
 
@@ -116,7 +120,9 @@ public class MarbleRoundState : NetworkBehaviour
         PlayerNumber = playerNumber;
     }
 
-    public void SetRespawnPosition(Vector3 newRespawnPosition)
+    public void SetRespawnPosition(
+        Vector3 newRespawnPosition
+    )
     {
         respawnPosition = newRespawnPosition;
     }
@@ -127,7 +133,8 @@ public class MarbleRoundState : NetworkBehaviour
 
     public void ActivateForRound()
     {
-        if (Object == null || !Object.HasStateAuthority)
+        if (Object == null ||
+            !Object.HasStateAuthority)
         {
             return;
         }
@@ -136,6 +143,17 @@ public class MarbleRoundState : NetworkBehaviour
         {
             State = ParticipantState.Active;
         }
+    }
+
+    public void ReturnToWaiting()
+    {
+        if (Object == null ||
+            !Object.HasStateAuthority)
+        {
+            return;
+        }
+
+        State = ParticipantState.Waiting;
     }
 
     public void ResetForNewRound()
@@ -152,13 +170,6 @@ public class MarbleRoundState : NetworkBehaviour
         }
 
         resetRequested = true;
-    }
-
-    public void ReturnToWaiting()
-    {
-        if (Object == null || !Object.HasStateAuthority) { return; }
-
-        State = ParticipantState.Waiting;
     }
 
     private void TryEliminate()
@@ -213,7 +224,8 @@ public class MarbleRoundState : NetworkBehaviour
 
         bool shouldLock =
             GameManager.Instance == null ||
-            GameManager.Instance.CurrentState != GameState.InProgress;
+            GameManager.Instance.CurrentState !=
+                GameState.InProgress;
 
         SetPreRoundLock(shouldLock);
     }
