@@ -20,6 +20,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     private int nextPlayerDisplayNumber = 1;
     private int nextAIDisplayNumber = 1;
     private NetworkObject spawnedGameManager;
+    private readonly HashSet<PlayerRef> pendingPlayers = new();
 
     public static BasicNetworkManager Instance { get; private set; }
 
@@ -93,9 +94,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
                 !gameManager.IsReady ||
                 gameManager.CurrentState != GameState.Waiting)
             {
-                Debug.Log(
-                    $"Player {player} joined while round in progress."
-                    );
+                pendingPlayers.Add(player);
 
                 return;
             }
@@ -116,6 +115,8 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
             //register spawned marble
             runner.SetPlayerObject(player, spawnedPlayer);
+
+            pendingPlayers.Remove(player);
 
             MarbleRoundState marbleState = spawnedPlayer.GetComponent<MarbleRoundState>();
 
@@ -224,6 +225,8 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
     {
         if (!runner.IsServer)
         { return; }
+
+        pendingPlayers.Remove(player);
 
         if (runner.TryGetPlayerObject(player,
             out NetworkObject marbleObject))
