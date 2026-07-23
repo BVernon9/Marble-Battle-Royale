@@ -1,7 +1,5 @@
 ﻿using TMPro;
 using UnityEngine;
-using UnityEngine.Assemblies;
-using static UnityEngine.GraphicsBuffer;
 
 public class GameHUD : MonoBehaviour
 {
@@ -18,7 +16,7 @@ public class GameHUD : MonoBehaviour
 
     [Header("Waiting Feedback")]
     [SerializeField] private GameObject waitingPanel;
-    [SerializeField] private TextMeshProUGUI waitingText;   
+    [SerializeField] private TextMeshProUGUI waitingText;
 
     [Header("Round Over Feedback")]
     [SerializeField] private GameObject roundOverPanel;
@@ -26,7 +24,6 @@ public class GameHUD : MonoBehaviour
 
     [Header("Camera")]
     [SerializeField] private SpectatorController spectatorController;
-    
 
     #endregion
 
@@ -43,7 +40,11 @@ public class GameHUD : MonoBehaviour
     {
         InitialisePanels();
         InitialiseStaticText();
-        defaultControlsText = bottomText.text;
+
+        if (bottomText != null)
+        {
+            defaultControlsText = bottomText.text;
+        }
     }
 
     private void Update()
@@ -79,14 +80,14 @@ public class GameHUD : MonoBehaviour
             eliminatedPanel.SetActive(false);
         }
 
-        if (roundOverPanel != null)
-        {
-            roundOverPanel.SetActive(false);
-        }
-
         if (waitingPanel != null)
         {
             waitingPanel.SetActive(false);
+        }
+
+        if (roundOverPanel != null)
+        {
+            roundOverPanel.SetActive(false);
         }
     }
 
@@ -190,6 +191,10 @@ public class GameHUD : MonoBehaviour
         }
     }
 
+    #endregion
+
+    #region Participant Feedback
+
     private void RefreshEliminatedPanel()
     {
         if (eliminatedPanel == null)
@@ -197,8 +202,10 @@ public class GameHUD : MonoBehaviour
             return;
         }
 
-        bool shouldShow = spectatorController != null &&
-            spectatorController.Mode == SpectatorController.SpectatorMode.AwaitingInput;
+        bool shouldShow =
+            spectatorController != null &&
+            spectatorController.Mode ==
+                SpectatorController.SpectatorMode.AwaitingInput;
 
         eliminatedPanel.SetActive(shouldShow);
     }
@@ -206,20 +213,25 @@ public class GameHUD : MonoBehaviour
     private void RefreshControlsText()
     {
         if (bottomText == null)
-           { return; }
-
-        if (spectatorController ==  null || 
-            spectatorController.Mode != SpectatorController.SpectatorMode.Spectating)
         {
-            bottomText.text = defaultControlsText;
-            return; 
+            return;
         }
 
-        MarbleRoundState currentTarget = spectatorController.CurrentTarget;
+        if (spectatorController == null ||
+            spectatorController.Mode !=
+                SpectatorController.SpectatorMode.Spectating)
+        {
+            bottomText.text = defaultControlsText;
+            return;
+        }
+
+        MarbleRoundState currentTarget =
+            spectatorController.CurrentTarget;
 
         if (currentTarget == null)
         {
-            bottomText.text = "Spectating\nWaiting for target";
+            bottomText.text =
+                "Spectating\nWaiting for target";
             return;
         }
 
@@ -230,11 +242,15 @@ public class GameHUD : MonoBehaviour
 
     private void RefreshWaitingPanel()
     {
-        if (waitingPanel == null) { return; }
+        if (waitingPanel == null)
+        {
+            return;
+        }
 
-        BasicNetworkManager networkManager = BasicNetworkManager.Instance;
+        BasicNetworkManager networkManager =
+            BasicNetworkManager.Instance;
 
-        bool shouldShow = 
+        bool shouldShow =
             networkManager != null &&
             networkManager.IsLocalPlayerWaitingForSpawn;
 
