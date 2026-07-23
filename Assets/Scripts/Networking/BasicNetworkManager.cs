@@ -266,6 +266,8 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         {
             runner.Despawn(marbleObject);
         }
+
+        GameManager.Instance?.ParticipantLeft();
     }
 
     public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }

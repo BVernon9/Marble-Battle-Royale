@@ -252,7 +252,7 @@ public class GameManager : NetworkBehaviour
 
     #endregion
 
-    #region Elimination Handling
+    #region Elimination + Leaving Handling
 
     public void PlayerEliminated()
     {
@@ -266,12 +266,7 @@ public class GameManager : NetworkBehaviour
             return;
         }
 
-        PlayersRemaining = CountActiveMarbles();
-
-        if (PlayersRemaining <= 1)
-        {
-            EndRound();
-        }
+        RecalculateActiveParticipants();
     }
 
     public void SetPlayersRemaining(int playerCount)
@@ -313,6 +308,18 @@ public class GameManager : NetworkBehaviour
         }
 
         return null;
+    }
+
+    public void ParticipantLeft()
+    {
+        if (!CanModifyState()) { return; }
+    }
+
+    private void RecalculateActiveParticipants()
+    {
+        PlayersRemaining = CountActiveMarbles();
+
+        if (PlayersRemaining <= 1) { EndRound(); }
     }
 
     #endregion
