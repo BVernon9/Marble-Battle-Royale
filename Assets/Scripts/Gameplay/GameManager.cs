@@ -104,8 +104,8 @@ public class GameManager : NetworkBehaviour
             return;
         }
 
-        BasicNetworkManager networkManager =
-            BasicNetworkManager.Instance;
+        NetworkSessionManager networkManager =
+            NetworkSessionManager.Instance;
 
         if (networkManager == null ||
             !networkManager.IsServer)
@@ -265,7 +265,7 @@ public class GameManager : NetworkBehaviour
 
         SetState(GameState.Waiting);
 
-        BasicNetworkManager.Instance?.SpawnPendingPlayers();
+        NetworkSessionManager.Instance?.SpawnPendingPlayers();
     }
 
     private void CancelCountdown()
@@ -282,7 +282,7 @@ public class GameManager : NetworkBehaviour
 
         SetState(GameState.Waiting);
 
-        BasicNetworkManager.Instance?.SpawnPendingPlayers();
+        NetworkSessionManager.Instance?.SpawnPendingPlayers();
     }
 
     #endregion

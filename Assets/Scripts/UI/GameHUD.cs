@@ -247,8 +247,8 @@ public class GameHUD : MonoBehaviour
             return;
         }
 
-        BasicNetworkManager networkManager =
-            BasicNetworkManager.Instance;
+        NetworkSessionManager networkManager =
+            NetworkSessionManager.Instance;
 
         bool shouldShow =
             networkManager != null &&
@@ -319,8 +319,8 @@ public class GameHUD : MonoBehaviour
 
     private static bool IsHost()
     {
-        BasicNetworkManager networkManager =
-            BasicNetworkManager.Instance;
+        NetworkSessionManager networkManager =
+            NetworkSessionManager.Instance;
 
         return networkManager != null &&
                networkManager.IsServer;

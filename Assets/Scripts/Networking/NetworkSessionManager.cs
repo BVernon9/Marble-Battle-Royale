@@ -5,7 +5,7 @@ using Fusion.Sockets;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
+public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 {
     #region Serialized Fields
 
@@ -21,7 +21,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     #region Singleton
 
-    public static BasicNetworkManager Instance { get; private set; }
+    public static NetworkSessionManager Instance { get; private set; }
 
     #endregion
 
