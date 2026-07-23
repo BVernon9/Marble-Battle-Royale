@@ -207,7 +207,7 @@ public class GameManager : NetworkBehaviour
         SetState(GameState.Countdown);
     }
 
-    private void EndRound()
+    private void EndRound(MarbleRoundState excludedMarble = null)
     {
         MarbleRoundState winner = FindWinner();
 
@@ -295,12 +295,14 @@ public class GameManager : NetworkBehaviour
         return activeCount;
     }
 
-    private MarbleRoundState FindWinner()
+    private MarbleRoundState FindWinner(MarbleRoundState excludedMarble = null)
     {
         MarbleRoundState[] marbles = FindAllMarbles();
 
         foreach (MarbleRoundState marble in marbles)
         {
+            if (marble == excludedMarble) { continue; }
+
             if (marble.State == ParticipantState.Active)
             {
                 return marble;
@@ -326,7 +328,7 @@ public class GameManager : NetworkBehaviour
                 break;
 
             case GameState.InProgress:
-                RecalculateActiveParticipants();
+                RecalculateActiveParticipants(leavingMarble);
                 break;
         }
     }
@@ -346,6 +348,20 @@ public class GameManager : NetworkBehaviour
         return count;
     }
 
+    private int CountActiveMarblesExcluding(MarbleRoundState excludedMarble = null)
+    {
+        MarbleRoundState[] marbles = FindAllMarbles();
+        int activeCount = 0;
+
+        foreach (MarbleRoundState marble in marbles)
+        {
+            if (marble == excludedMarble) { continue; }
+
+            if (marble.State == ParticipantState.Active) { activeCount++; }
+        }
+
+        return activeCount;
+    }
     private void CancelCountdown()
     {
         MarbleRoundState[] marbles = FindAllMarbles();
@@ -364,9 +380,9 @@ public class GameManager : NetworkBehaviour
 
     private void RecalculateActiveParticipants(MarbleRoundState excludedMarble = null)
     {
-        PlayersRemaining = CountMarblesExcluding(excludedMarble);
+        PlayersRemaining = CountActiveMarblesExcluding(excludedMarble);
 
-        if (PlayersRemaining <= 1) { EndRound(); }
+        if (PlayersRemaining <= 1) { EndRound(excludedMarble); }
     }
 
     #endregion
