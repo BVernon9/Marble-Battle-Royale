@@ -16,6 +16,10 @@ public class GameHUD : MonoBehaviour
     [SerializeField] private GameObject eliminatedPanel;
     [SerializeField] private TextMeshProUGUI eliminatedText;
 
+    [Header("Waiting Feedback")]
+    [SerializeField] private GameObject waitingPanel;
+    [SerializeField] private TextMeshProUGUI waitingText;   
+
     [Header("Round Over Feedback")]
     [SerializeField] private GameObject roundOverPanel;
     [SerializeField] private TextMeshProUGUI roundOverText;
@@ -61,6 +65,7 @@ public class GameHUD : MonoBehaviour
         RefreshEliminatedPanel();
         RefreshControlsText();
         RefreshRoundOverPanel(gameManager);
+        RefreshWaitingPanel();
     }
 
     #endregion
@@ -77,6 +82,11 @@ public class GameHUD : MonoBehaviour
         if (roundOverPanel != null)
         {
             roundOverPanel.SetActive(false);
+        }
+
+        if (waitingPanel != null)
+        {
+            waitingPanel.SetActive(false);
         }
     }
 
@@ -216,6 +226,19 @@ public class GameHUD : MonoBehaviour
         bottomText.text =
             $"Spectating: {currentTarget.PlayerLabel}\n" +
             "Q / E or Arrow keys to change target";
+    }
+
+    private void RefreshWaitingPanel()
+    {
+        if (waitingPanel == null) { return; }
+
+        BasicNetworkManager networkManager = BasicNetworkManager.Instance;
+
+        bool shouldShow = 
+            networkManager != null &&
+            networkManager.IsLocalPlayerWaitingForSpawn;
+
+        waitingPanel.SetActive(shouldShow);
     }
 
     #endregion

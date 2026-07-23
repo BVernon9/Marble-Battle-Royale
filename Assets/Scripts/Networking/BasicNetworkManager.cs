@@ -276,6 +276,35 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         }
     }
 
+    public bool IsLocalPlayerWaitingForSpawn
+    {
+        get
+        {
+            if (runner == null || !runner.IsRunning)
+            {
+                return false;
+            }
+
+            GameManager gameManager = GameManager.Instance;
+
+            if (gameManager == null || !gameManager.IsReady)
+            {
+                return false;
+            }
+
+            bool hasPlayerObject =
+                runner.TryGetPlayerObject(
+                    runner.LocalPlayer,
+                    out NetworkObject playerObject) && playerObject != null;
+
+            bool roundLocked = 
+                gameManager.CurrentState == GameState.Countdown ||
+                gameManager.CurrentState == GameState.InProgress;
+
+            return !hasPlayerObject && roundLocked;
+        }
+    }
+
     public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
 
     public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason) { }
