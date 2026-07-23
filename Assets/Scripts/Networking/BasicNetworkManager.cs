@@ -104,33 +104,7 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
                 return;
             }
 
-            Vector3 spawnPosition = SpawnManager.Instance.GetRandomSpawnPosition();
-
-            NetworkObject spawnedPlayer = runner.Spawn(
-                playerPrefab,
-                spawnPosition,
-                Quaternion.identity,
-                player
-            );
-
-            //register spawned marble
-            runner.SetPlayerObject(player, spawnedPlayer);
-
-            pendingPlayers.Remove(player);
-
-            MarbleRoundState marbleState = spawnedPlayer.GetComponent<MarbleRoundState>();
-
-            if (marbleState != null)
-            {
-                int playerDisplayNumber = nextPlayerDisplayNumber;
-
-                marbleState.SetPlayerNumber(player.RawEncoded);
-                marbleState.SetPlayerLabel($"Player {playerDisplayNumber}");
-                marbleState.SetRespawnPosition(spawnPosition);
-
-                nextPlayerDisplayNumber++;
-            }
-
+            SpawnPlayerMarble(runner, player);
             SpawnAIMarbles(runner);
         }
     }
@@ -153,6 +127,65 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
             Vector3.zero,
             Quaternion.identity
         );
+    }
+
+    private void SpawnPlayerMarble(
+        NetworkRunner runner,
+        PlayerRef player)
+    {
+        Vector3 spawnPosition = SpawnManager.Instance.GetRandomSpawnPosition();
+
+        NetworkObject spawnedPlayer = runner.Spawn(
+            playerPrefab,
+            spawnPosition,
+            Quaternion.identity,
+            player
+        );
+
+        //register spawned marble
+        runner.SetPlayerObject(player, spawnedPlayer);
+        pendingPlayers.Remove(player);
+
+        MarbleRoundState marbleState = spawnedPlayer.GetComponent<MarbleRoundState>();
+
+        if (marbleState != null)
+        {
+            int playerDisplayNumber = nextPlayerDisplayNumber;
+
+            marbleState.SetPlayerNumber(player.RawEncoded);
+            marbleState.SetPlayerLabel($"Player {playerDisplayNumber}");
+            marbleState.SetRespawnPosition(spawnPosition);
+
+            nextPlayerDisplayNumber++;
+        }
+    }
+
+    public void SpawnPendingPlayers()
+    {
+        if (runner == null || !runner.IsServer) { return; }
+
+        GameManager gameManager = GameManager.Instance;
+
+        if (gameManager == null ||
+            !gameManager.IsReady ||
+            gameManager.CurrentState != GameState.Waiting)
+        { return; }
+
+        if (!HasSpawnManager()) { return; }
+
+        List<PlayerRef> playersToSpawn =
+            new List<PlayerRef>(pendingPlayers);
+
+        foreach (PlayerRef player in playersToSpawn)
+        {
+            if (runner.TryGetPlayerObject(player, out _))
+            {
+                pendingPlayers.Remove(player);
+                continue;
+            }
+
+            SpawnPlayerMarble(runner, player);
+        }
     }
 
     private void SpawnAIMarbles(NetworkRunner runner)

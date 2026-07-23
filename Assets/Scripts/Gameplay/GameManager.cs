@@ -247,6 +247,7 @@ public class GameManager : NetworkBehaviour
         PlayersRemaining = 0;
 
         SetState(GameState.Waiting);
+        BasicNetworkManager.Instance?.SpawnPendingPlayers();
     }
 
     #endregion
