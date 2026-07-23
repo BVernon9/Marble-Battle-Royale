@@ -88,6 +88,9 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
                 return;
             }
 
+            if (runner.TryGetPlayerObject(player, out _))
+                { return; }
+
             Vector3 spawnPosition = SpawnManager.Instance.GetRandomSpawnPosition();
 
             NetworkObject spawnedPlayer = runner.Spawn(
@@ -96,6 +99,9 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
                 Quaternion.identity,
                 player
             );
+
+            //register spawned marble
+            runner.SetPlayerObject(player, spawnedPlayer);
 
             MarbleRoundState marbleState = spawnedPlayer.GetComponent<MarbleRoundState>();
 
@@ -200,7 +206,17 @@ public class BasicNetworkManager : MonoBehaviour, INetworkRunnerCallbacks
         input.Set(inputData);
     }
 
-    public void OnPlayerLeft(NetworkRunner runner, PlayerRef player) { }
+    public void OnPlayerLeft(NetworkRunner runner, PlayerRef player) 
+    {
+        if (!runner.IsServer)
+        { return; }
+
+        if (runner.TryGetPlayerObject(player,
+            out NetworkObject marbleObject))
+        {
+            runner.Despawn(marbleObject);
+        }
+    }
 
     public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
 
