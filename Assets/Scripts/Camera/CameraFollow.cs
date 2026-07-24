@@ -4,21 +4,21 @@ public class CameraFollow : MonoBehaviour
 {
     [SerializeField] private Vector3 offset = new Vector3(0f, 6f, -8f);
 
-    private Rigidbody targetRigidbody;
+    private Transform target;
 
     public void SetTarget(Transform newTarget)
     {
-        targetRigidbody = newTarget.GetComponent<Rigidbody>();
+        target = newTarget;
     }
 
     private void LateUpdate()
     {
-        if (targetRigidbody == null)
+        if (target == null)
         {
             return;
         }
 
-        transform.position = targetRigidbody.position + offset;
-        transform.LookAt(targetRigidbody.position);
+        transform.position = target.position + offset;
+        transform.LookAt(target.position);
     }
 }

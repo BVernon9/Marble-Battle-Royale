@@ -132,7 +132,16 @@ public class SpectatorController : MonoBehaviour
             }
 
             localMarble = marble;
-            cameraFollow.SetTarget(localMarble.transform);
+            
+            if (Reason == SpectatorReason.WaitingForSpawn)
+            {
+                ExitSpectatorMode();
+            }
+            else
+            {
+                cameraFollow.SetTarget(localMarble.transform);
+            }
+
             return;
         }
     }
