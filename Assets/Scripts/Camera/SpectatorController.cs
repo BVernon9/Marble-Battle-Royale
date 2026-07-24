@@ -21,7 +21,7 @@ public class SpectatorController : MonoBehaviour
         WaitingForSpawn
     }
 
-    public SpectatorMode Mode {  get; private set; }
+    public SpectatorMode Mode { get; private set; }
     public SpectatorReason Reason { get; private set; }
     public bool IsSpectating => Mode == SpectatorMode.Spectating;
     public MarbleRoundState CurrentTarget { get; private set; }
@@ -236,6 +236,7 @@ public class SpectatorController : MonoBehaviour
         {
             CurrentTarget = null;
             currentTargetIndex = -1;
+            cameraFollow.SetTarget(null);
             return;
         }
 

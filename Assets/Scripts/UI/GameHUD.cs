@@ -14,10 +14,6 @@ public class GameHUD : MonoBehaviour
     [SerializeField] private GameObject eliminatedPanel;
     [SerializeField] private TextMeshProUGUI eliminatedText;
 
-    [Header("Waiting Feedback")]
-    [SerializeField] private GameObject waitingPanel;
-    [SerializeField] private TextMeshProUGUI waitingText;
-
     [Header("Round Over Feedback")]
     [SerializeField] private GameObject roundOverPanel;
     [SerializeField] private TextMeshProUGUI roundOverText;
@@ -79,19 +75,9 @@ public class GameHUD : MonoBehaviour
             eliminatedPanel.SetActive(false);
         }
 
-        if (waitingPanel != null)
-        {
-            waitingPanel.SetActive(false);
-        }
-
         if (roundOverPanel != null)
         {
             roundOverPanel.SetActive(false);
-        }
-
-        if (waitingPanel != null)
-        {
-            waitingPanel.SetActive(false);
         }
     }
 
@@ -103,13 +89,6 @@ public class GameHUD : MonoBehaviour
                 "ELIMINATED\n" +
                 "Round still in progress\n" +
                 "Press X to begin spectating";
-        }
-
-        if (waitingText != null)
-        {
-            waitingText.text =
-                "WAITING FOR NEXT ROUND\n" +
-                "Spectating current players";
         }
     }
 
@@ -239,23 +218,10 @@ public class GameHUD : MonoBehaviour
         MarbleRoundState currentTarget =
             spectatorController.CurrentTarget;
 
-        bool waitingForSpawn =
-            spectatorController.Reason == SpectatorController.SpectatorReason.WaitingForSpawn;
-
         if (currentTarget == null)
         {
-            bottomText.text = waitingForSpawn
-                ? "Waiting for next round\nSearching for a player to spectate"
-                : "Spectating\nWaiting for target";
-
-            return;
-        }
-
-        if (waitingForSpawn)
-        {
             bottomText.text =
-                $"Spectating: {currentTarget.PlayerLabel}\n" +
-                "Waiting for next round — Q / E to change target";
+                "Spectating\nWaiting for target";
 
             return;
         }
@@ -267,10 +233,6 @@ public class GameHUD : MonoBehaviour
 
     private void RefreshWaitingPanel()
     {
-        if (waitingPanel == null)
-        {
-            return;
-        }
 
         NetworkSessionManager networkManager =
             NetworkSessionManager.Instance;
@@ -278,8 +240,6 @@ public class GameHUD : MonoBehaviour
         bool shouldShow =
             networkManager != null &&
             networkManager.IsLocalPlayerWaitingForSpawn;
-
-        waitingPanel.SetActive(shouldShow);
     }
 
     #endregion
