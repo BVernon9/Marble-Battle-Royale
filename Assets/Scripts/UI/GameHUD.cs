@@ -66,7 +66,6 @@ public class GameHUD : MonoBehaviour
         RefreshEliminatedPanel();
         RefreshControlsText();
         RefreshRoundOverPanel(gameManager);
-        RefreshWaitingPanel();
     }
 
     #endregion
@@ -89,6 +88,11 @@ public class GameHUD : MonoBehaviour
         {
             roundOverPanel.SetActive(false);
         }
+
+        if (waitingPanel != null)
+        {
+            waitingPanel.SetActive(false);
+        }
     }
 
     private void InitialiseStaticText()
@@ -99,6 +103,13 @@ public class GameHUD : MonoBehaviour
                 "ELIMINATED\n" +
                 "Round still in progress\n" +
                 "Press X to begin spectating";
+        }
+
+        if (waitingText != null)
+        {
+            waitingText.text =
+                "WAITING FOR NEXT ROUND\n" +
+                "Spectating current players";
         }
     }
 
@@ -228,10 +239,24 @@ public class GameHUD : MonoBehaviour
         MarbleRoundState currentTarget =
             spectatorController.CurrentTarget;
 
+        bool waitingForSpawn =
+            spectatorController.Reason == SpectatorController.SpectatorReason.WaitingForSpawn;
+
         if (currentTarget == null)
         {
+            bottomText.text = waitingForSpawn
+                ? "Waiting for next round\nSearching for a player to spectate"
+                : "Spectating\nWaiting for target";
+
+            return;
+        }
+
+        if (waitingForSpawn)
+        {
             bottomText.text =
-                "Spectating\nWaiting for target";
+                $"Spectating: {currentTarget.PlayerLabel}\n" +
+                "Waiting for next round — Q / E to change target";
+
             return;
         }
 
