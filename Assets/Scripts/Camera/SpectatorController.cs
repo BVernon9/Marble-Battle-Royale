@@ -14,7 +14,15 @@ public class SpectatorController : MonoBehaviour
         Spectating
     }
 
+    public enum SpectatorReason
+    {
+        None,
+        Eliminated,
+        WaitingForSpawn
+    }
+
     public SpectatorMode Mode {  get; private set; }
+    public SpectatorReason Reason { get; private set; }
     public bool IsSpectating => Mode == SpectatorMode.Spectating;
     public MarbleRoundState CurrentTarget { get; private set; }
 
@@ -55,6 +63,17 @@ public class SpectatorController : MonoBehaviour
             return;
         }
 
+        NetworkSessionManager sessionManager = NetworkSessionManager.Instance;
+        bool isWaitingForSpawn =
+            sessionManager != null &&
+            sessionManager.IsLocalPlayerWaitingForSpawn;
+
+        if (isWaitingForSpawn)
+        {
+            HandleWaitingPlayerSpectating();
+            return;
+        }
+
         if (localMarble == null)
         {
             FindLocalMarble();
@@ -67,6 +86,7 @@ public class SpectatorController : MonoBehaviour
 
         if (shouldSpectate && Mode == SpectatorMode.Inactive)
         {
+            Reason = SpectatorReason.Eliminated;
             Mode = SpectatorMode.AwaitingInput;
         }
         else if (!shouldSpectate &&
@@ -137,6 +157,7 @@ public class SpectatorController : MonoBehaviour
     private void ExitSpectatorMode()
     {
         Mode = SpectatorMode.Inactive;
+        Reason = SpectatorReason.None;
         CurrentTarget = null;
         currentTargetIndex = -1;
         activeTargets.Clear();
@@ -144,6 +165,22 @@ public class SpectatorController : MonoBehaviour
         if (localMarble != null)
         {
             cameraFollow.SetTarget(localMarble.transform);
+        }
+    }
+
+    private void HandleWaitingPlayerSpectating()
+    {
+        Reason = SpectatorReason.WaitingForSpawn;
+
+        if (Mode != SpectatorMode.Spectating)
+        {
+            EnterSpectatorMode();
+        }
+
+        if (Mode == SpectatorMode.Spectating)
+        {
+            ValidateCurrentTarget();
+            HandleCycleInput();
         }
     }
 
