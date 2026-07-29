@@ -274,28 +274,15 @@ public class GameHUD : MonoBehaviour
 
     private string GetWinnerText(GameManager gameManager)
     {
-        int winningPlayerNumber =
-            gameManager.WinningPlayerNumber;
+        string winnerLabel =
+            gameManager.WinningPlayerLabel.ToString();
 
-        if (winningPlayerNumber < 0)
+        if (string.IsNullOrWhiteSpace(winnerLabel))
         {
             return "Winner: Unknown";
         }
 
-        MarbleRoundState[] marbles =
-            FindObjectsByType<MarbleRoundState>(
-                FindObjectsSortMode.None
-            );
-
-        foreach (MarbleRoundState marble in marbles)
-        {
-            if (marble.PlayerNumber == winningPlayerNumber)
-            {
-                return $"Winner: {marble.PlayerLabel}";
-            }
-        }
-
-        return $"Winner: {winningPlayerNumber}";
+        return $"Winner: {winnerLabel}";
     }
 
     #endregion

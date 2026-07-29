@@ -89,7 +89,7 @@ public class GameManager : NetworkBehaviour
         CountdownTimeRemaining = 0f;
         PlayersRemaining = 0;
         WinningPlayerNumber = -1;
-        WinningPlayerLabel = null;
+        WinningPlayerLabel = default;
     }
 
     #endregion
@@ -214,6 +214,7 @@ public class GameManager : NetworkBehaviour
         RoundElapsedTime = 0f;
         CountdownTimeRemaining = countdownSeconds;
         PlayersRemaining = marbles.Length;
+        WinningPlayerLabel = default;
 
         foreach (MarbleRoundState marble in marbles)
         {
@@ -266,7 +267,7 @@ public class GameManager : NetworkBehaviour
         RoundElapsedTime = 0f;
         CountdownTimeRemaining = 0f;
         PlayersRemaining = 0;
-        WinningPlayerLabel = null;
+        WinningPlayerLabel = default;
 
         SetState(GameState.Waiting);
 
