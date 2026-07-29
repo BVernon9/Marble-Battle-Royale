@@ -77,7 +77,6 @@ public class MarbleRoundState : NetworkBehaviour
             {
                 NetworkedPlayerLabel = "Player";
             }
-            MarbleColourIndex = 4;
             State = ParticipantState.Waiting;
         }
 
@@ -89,6 +88,11 @@ public class MarbleRoundState : NetworkBehaviour
                 ? settings.DisplayName
                 : "Player";
 
+            int requestedColourIndex = settings != null
+                ? settings.MarbleColourIndex
+                : 0;
+
+            RpcSubmitMarbleColour(requestedColourIndex);
             RpcSubmitPlayerLabel(requestedName);
         }
 
@@ -108,6 +112,12 @@ public class MarbleRoundState : NetworkBehaviour
         }
 
         SetPlayerLabel(cleanedName);
+    }
+
+    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+    private void RpcSubmitMarbleColour(int requestedIndex)
+    {
+        SetMarbleColourIndex(requestedIndex);
     }
 
     public override void FixedUpdateNetwork()
@@ -154,6 +164,18 @@ public class MarbleRoundState : NetworkBehaviour
         if (Object == null || !Object.HasStateAuthority) { return; }
 
         NetworkedPlayerLabel = label;
+    }
+
+    public void SetMarbleColourIndex(int colourIndex)
+    {
+        if (Object == null || !Object.HasStateAuthority || marbleColours == null) { return;  }
+
+        int safeIndex = Mathf.Clamp(
+            colourIndex,
+            0,
+            marbleColours.Length - 1 );
+
+        MarbleColourIndex = safeIndex;
     }
 
     public void SetPlayerNumber(int playerNumber)
