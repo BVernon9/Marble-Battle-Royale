@@ -34,6 +34,9 @@ public class GameManager : NetworkBehaviour
     [Networked]
     public int WinningPlayerNumber { get; private set; } = -1;
 
+    [Networked]
+    public NetworkString<_16> WinningPlayerLabel { get; private set; }
+
     #endregion
 
     #region Public Properties
@@ -86,6 +89,7 @@ public class GameManager : NetworkBehaviour
         CountdownTimeRemaining = 0f;
         PlayersRemaining = 0;
         WinningPlayerNumber = -1;
+        WinningPlayerLabel = null;
     }
 
     #endregion
@@ -226,10 +230,10 @@ public class GameManager : NetworkBehaviour
         MarbleRoundState winner =
             FindWinner(excludedMarble);
 
-        WinningPlayerNumber =
+        WinningPlayerLabel =
             winner != null
-                ? winner.PlayerNumber
-                : -1;
+                ? winner.NetworkedPlayerLabel
+                : default;
 
         SetState(GameState.RoundOver);
     }
@@ -262,6 +266,7 @@ public class GameManager : NetworkBehaviour
         RoundElapsedTime = 0f;
         CountdownTimeRemaining = 0f;
         PlayersRemaining = 0;
+        WinningPlayerLabel = null;
 
         SetState(GameState.Waiting);
 
