@@ -14,6 +14,9 @@ public class MarbleRoundState : NetworkBehaviour
     private Vector3 respawnPosition =
         new Vector3(0f, 1f, 0f);
 
+    [Header("Marble Appearance")]
+    [SerializeField] private Color[] marbleColours;
+
     #endregion
 
     #region Networked Properties
@@ -23,6 +26,9 @@ public class MarbleRoundState : NetworkBehaviour
 
     [Networked]
     public NetworkString<_16> NetworkedPlayerLabel { get; set; }
+
+    [Networked, OnChangedRender(nameof(OnMarbleColourChanged))]
+    public int MarbleColourIndex { get; set; }
 
     #endregion
 
@@ -83,6 +89,7 @@ public class MarbleRoundState : NetworkBehaviour
             RpcSubmitPlayerLabel(requestedName);
         }
 
+        ApplyMarbleColour();
         UpdateStatePresentation();
     }
 
@@ -156,6 +163,11 @@ public class MarbleRoundState : NetworkBehaviour
     )
     {
         respawnPosition = newRespawnPosition;
+    }
+
+    private void OnMarbleColourChanged()
+    {
+        ApplyMarbleColour();
     }
 
     #endregion
