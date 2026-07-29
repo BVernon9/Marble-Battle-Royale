@@ -77,6 +77,7 @@ public class MarbleRoundState : NetworkBehaviour
             {
                 NetworkedPlayerLabel = "Player";
             }
+            MarbleColourIndex = 4;
             State = ParticipantState.Waiting;
         }
 
@@ -323,6 +324,14 @@ public class MarbleRoundState : NetworkBehaviour
             0,
             marbleColours.Length - 1
             );
+
+        marbleRenderer.GetPropertyBlock(colourPropertyBlock);
+
+        colourPropertyBlock.SetColor(
+            "_BaseColor",
+            marbleColours[safeIndex]);
+
+        marbleRenderer.SetPropertyBlock(colourPropertyBlock);   
     }
 
     #endregion
