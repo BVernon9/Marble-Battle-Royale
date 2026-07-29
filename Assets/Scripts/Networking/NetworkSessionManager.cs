@@ -249,11 +249,28 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         Vector3 spawnPosition =
             SpawnManager.Instance.GetRandomSpawnPosition();
 
+        int playerDisplayNumber =
+            nextPlayerDisplayNumber;
+
         NetworkObject spawnedPlayer = runner.Spawn(
             playerPrefab,
             spawnPosition,
             Quaternion.identity,
-            player
+            player,
+            onBeforeSpawned: (spawnRunner, networkObject) =>
+            {
+                MarbleRoundState initialMarbleState =
+                    networkObject.GetComponent<MarbleRoundState>();
+
+                if (initialMarbleState == null)
+                {
+                    return;
+                }
+
+                initialMarbleState.SetPlayerLabel(
+                    $"Player {playerDisplayNumber}"
+                );
+            }
         );
 
         runner.SetPlayerObject(player, spawnedPlayer);
@@ -267,13 +284,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
-        int playerDisplayNumber =
-            nextPlayerDisplayNumber;
-
         marbleState.SetPlayerNumber(player.RawEncoded);
-        marbleState.SetPlayerLabel(
-            $"Player {playerDisplayNumber}"
-        );
         marbleState.SetRespawnPosition(spawnPosition);
 
         nextPlayerDisplayNumber++;
