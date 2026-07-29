@@ -72,7 +72,32 @@ public class MarbleRoundState : NetworkBehaviour
             State = ParticipantState.Waiting;
         }
 
+        if (Object.HasInputAuthority)
+        {
+            SettingsManager settings = SettingsManager.Instance;
+
+            string requestedName = settings != null
+                ? settings.DisplayName
+                : "Player";
+
+            RpcSubmitPlayerLabel(requestedName);
+        }
+
         UpdateStatePresentation();
+    }
+
+    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+    private void RpcSubmitPlayerLabel(NetworkString<_16> requestedLabel)
+    {
+        string cleanedName = requestedLabel.ToString().Trim();
+
+        if (string.IsNullOrWhiteSpace(cleanedName)) ||
+                cleanedName == "Player")
+        {
+            return;
+        }
+
+        SetPlayerLabel(cleanedName);
     }
 
     public override void FixedUpdateNetwork()
