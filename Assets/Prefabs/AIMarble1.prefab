@@ -157,8 +157,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MarbleReset
   fallYLevel: -5
-  respawnPosition: {x: -2, y: 1, z: 2}
-  fallbackPlayerLabel: Static Marble
+  respawnPosition: {x: 0, y: 1, z: 0}
+  marbleColours:
+  - {r: 0, g: 0.060156465, b: 1, a: 0}
+  - {r: 1, g: 0, b: 0, a: 0}
+  - {r: 0.007417225, g: 0.8113208, b: 0, a: 0}
+  - {r: 0.9837978, g: 1, b: 0, a: 0}
+  - {r: 0.36056957, g: 0, b: 0.6320754, a: 0}
+  - {r: 1, g: 0.41772822, b: 0, a: 0}
+  _State: 0
+  _NetworkedPlayerLabel:
+    _length: 0
+    _data:
+      Data: 00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  _MarbleColourIndex: 0
 --- !u!114 &5874669781431665782
 MonoBehaviour:
   m_ObjectHideFlags: 0

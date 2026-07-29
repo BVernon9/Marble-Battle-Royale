@@ -44,6 +44,7 @@ public class MarbleRoundState : NetworkBehaviour
     private Rigidbody rb;
     private NetworkRigidbody3D networkRigidbody;
     private Renderer marbleRenderer;
+    private MaterialPropertyBlock colourPropertyBlock;
 
     #endregion
 
@@ -65,6 +66,7 @@ public class MarbleRoundState : NetworkBehaviour
         marbleRenderer = GetComponent<Renderer>();
 
         defaultConstraints = rb.constraints;
+        colourPropertyBlock = new MaterialPropertyBlock();
     }
 
     public override void Spawned()
@@ -308,6 +310,19 @@ public class MarbleRoundState : NetworkBehaviour
 
         marbleRenderer.enabled =
             State != ParticipantState.Eliminated;
+    }
+
+    private void ApplyMarbleColour()
+    {
+        if (marbleRenderer == null ||
+            marbleColours == null ||
+            marbleColours.Length == 0) { return; }
+
+        int safeIndex = Mathf.Clamp(
+            MarbleColourIndex,
+            0,
+            marbleColours.Length - 1
+            );
     }
 
     #endregion
