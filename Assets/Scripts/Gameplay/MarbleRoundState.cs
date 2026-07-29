@@ -14,9 +14,6 @@ public class MarbleRoundState : NetworkBehaviour
     private Vector3 respawnPosition =
         new Vector3(0f, 1f, 0f);
 
-    [Header("Player Information")]
-    [SerializeField] private string displayLabel = "Marble";
-
     #endregion
 
     #region Networked Properties
@@ -24,12 +21,15 @@ public class MarbleRoundState : NetworkBehaviour
     [Networked, OnChangedRender(nameof(OnParticipantStateChanged))]
     public ParticipantState State { get; set; }
 
+    [Networked]
+    public NetworkString<_16> NetworkedPlayerLabel { get; set; }
+
     #endregion
 
     #region Public Properties
 
     public int PlayerNumber { get; private set; } = -1;
-    public string PlayerLabel => displayLabel;
+    public string PlayerLabel => NetworkedPlayerLabel.ToString();
 
     #endregion
 
@@ -65,6 +65,10 @@ public class MarbleRoundState : NetworkBehaviour
     {
         if (Object.HasStateAuthority)
         {
+            if (NetworkedPlayerLabel.Length == 0)
+            {
+                NetworkedPlayerLabel = "Player";
+            }
             State = ParticipantState.Waiting;
         }
 
@@ -112,7 +116,9 @@ public class MarbleRoundState : NetworkBehaviour
 
     public void SetPlayerLabel(string label)
     {
-        displayLabel = label;
+        if (Object == null || !Object.HasStateAuthority) { return; }
+
+        NetworkedPlayerLabel = label;
     }
 
     public void SetPlayerNumber(int playerNumber)
