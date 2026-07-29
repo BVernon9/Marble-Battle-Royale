@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Fusion;
 using Fusion.Sockets;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -15,7 +16,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     [SerializeField] private NetworkObject gameManagerPrefab;
 
     [Header("AI Settings")]
-    [SerializeField] private int aiCount = 1;
+    [SerializeField] private int fallbackAiCount = 1;
 
     #endregion
 
@@ -333,6 +334,21 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     #region AI Spawning
 
+    private int MatchAiCount
+    {
+        get
+        {
+            SettingsManager settings = SettingsManager.Instance;
+
+            if (settings == null)
+            {
+                return Mathf.Clamp(fallbackAiCount,0,4);
+            }
+
+            return Mathf.Clamp(settings.AiCount,0,4);
+        }
+    }
+
     private void SpawnAIMarbles(
         NetworkRunner runner
     )
@@ -347,7 +363,9 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
-        for (int i = 0; i < aiCount; i++)
+        int aiCountForMatch = MatchAiCount;
+
+        for (int i = 0; i < aiCountForMatch; i++)
         {
             Vector3 aiSpawnPosition =
                 SpawnManager.Instance
