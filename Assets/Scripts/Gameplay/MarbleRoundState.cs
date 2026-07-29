@@ -91,7 +91,7 @@ public class MarbleRoundState : NetworkBehaviour
     {
         string cleanedName = requestedLabel.ToString().Trim();
 
-        if (string.IsNullOrWhiteSpace(cleanedName)) ||
+        if (string.IsNullOrWhiteSpace(cleanedName) ||
                 cleanedName == "Player")
         {
             return;
