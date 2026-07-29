@@ -168,12 +168,16 @@ public class MarbleRoundState : NetworkBehaviour
 
     public void SetMarbleColourIndex(int colourIndex)
     {
-        if (Object == null || !Object.HasStateAuthority || marbleColours == null) { return;  }
+        if (Object == null ||
+            !Object.HasStateAuthority ||
+            marbleColours == null ||
+            marbleColours.Length == 0) { return;  }
 
         int safeIndex = Mathf.Clamp(
             colourIndex,
             0,
-            marbleColours.Length - 1 );
+            marbleColours.Length - 1 
+        );
 
         MarbleColourIndex = safeIndex;
     }
