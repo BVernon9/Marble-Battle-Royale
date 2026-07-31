@@ -177,16 +177,18 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         await StartSession(startArgs);
     }
 
-    //joinlobby is not meaning an actual lobby, just a fusion session
-    //so player can see all the active sessions etc.
+    // Joins Fusion's matchmaking lobby so the client
+    // can receive available sessions through
+    // OnSessionListUpdated.
 
-    private async void JoinLobby()
+    public async void JoinLobby()
     {
         if (runner != null)
         {
             Debug.LogWarning(
                 "Cannot join lobby: a NetworkRunner already exists."
             );
+            DestroyRunner();
             return;
         }
 
@@ -194,6 +196,25 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
         StartGameResult result =
             await runner.JoinSessionLobby(SessionLobby.ClientServer);
+
+        if (result.Ok)
+        {
+            Debug.Log(
+                "Joined Fusion session lobby successfully."
+            );
+            DestroyRunner();
+            return;
+        }
+
+        Debug.LogError(
+            $"Failed to join session lobby: {result.ShutdownReason}"
+        );
+    }
+
+    private void DestroyRunner()
+    {
+        Destroy(runner);
+        runner = null;
     }
 
     #endregion
