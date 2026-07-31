@@ -216,6 +216,36 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         runner = null;
     }
 
+    public async void LeaveGame()
+    {
+        if (runner == null)
+        {
+            return;
+        }
+
+        NetworkRunner runnerToShutdown = runner;
+        runner = null;
+
+        try
+        {
+            await runnerToShutdown.Shutdown();
+        }
+        finally
+        {
+            Destroy(runnerToShutdown);
+            ResetSessionState();
+        }
+    }
+
+    private void ResetSessionState()
+    {
+        spawnedGameManager = null;
+        pendingPlayers.Clear();
+        aiMarblesSpawned = false;
+        nextPlayerDisplayNumber = 1;
+        nextAIDisplayNumber = 1;
+    }
+
     #endregion
 
     #region Player Lifecycle
