@@ -89,26 +89,29 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         Instance = this;
     }
 
-    private async void Start()
-    {
-        await StartFusionSession();
-    }
-
     #endregion
 
     #region Session Setup
 
-    private async Task StartFusionSession()
+    private async Task<StartGameResult> StartSession(
+        GameMode gameMode,
+        string sessionName
+    )
     {
-        runner = gameObject.AddComponent<NetworkRunner>();
-        runner.AddCallbacks(this);
+        if (runner != null)
+        {
+            Debug.LogWarning(
+                "Cannot start session: a network runner already exists."
+                );
+        }
+        CreateRunner();
 
         StartGameResult result =
             await runner.StartGame(
                 new StartGameArgs
                 {
-                    GameMode = GameMode.AutoHostOrClient,
-                    SessionName = "PhotonTestRoom",
+                    GameMode = gameMode,
+                    SessionName = sessionName,
                     SceneManager =
                         gameObject.AddComponent<
                             NetworkSceneManagerDefault
@@ -127,6 +130,14 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         Debug.LogError(
             $"Fusion failed to start: {result.ShutdownReason}"
         );
+    }
+
+    private bool TryCreateRunner();
+
+    private void CreateRunner()
+    {
+        runner = gameObject.AddComponent<NetworkRunner>();
+        runner.AddCallbacks(this);
     }
 
     #endregion
