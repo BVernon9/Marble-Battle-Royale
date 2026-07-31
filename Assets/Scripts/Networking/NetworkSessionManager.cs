@@ -188,7 +188,6 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             Debug.LogWarning(
                 "Cannot join lobby: a NetworkRunner already exists."
             );
-            DestroyRunner();
             return;
         }
 
@@ -202,13 +201,13 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             Debug.Log(
                 "Joined Fusion session lobby successfully."
             );
-            DestroyRunner();
             return;
         }
 
         Debug.LogError(
             $"Failed to join session lobby: {result.ShutdownReason}"
         );
+        DestroyRunner();
     }
 
     private void DestroyRunner()
