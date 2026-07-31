@@ -20,13 +20,17 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     #endregion
 
-    #region Singleton
+    #region Local States
 
     public static NetworkSessionManager Instance { get; private set; }
+
+    private readonly List<RoomListItemData> availableRooms = new();
 
     #endregion
 
     #region Public Properties
+    public IReadOnlyList<RoomListItemData> AvailableRooms =>
+    availableRooms;
 
     public bool IsServer
     {
@@ -246,10 +250,6 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         nextPlayerDisplayNumber = 1;
         nextAIDisplayNumber = 1;
     }
-
-    private readonly List<RoomListItemData> availableRooms = new();
-    public IReadOnlyList<RoomListItemData> AvailableRooms =>
-        availableRooms;
 
     #endregion
 
@@ -644,6 +644,27 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         List<SessionInfo> sessionList
     )
     {
+        availableRooms.Clear();
+
+        foreach (SessionInfo session in sessionList)
+        {
+            RoomListItemData roomData =
+                new RoomListItemData(
+                    session.Name,
+                    session.PlayerCount,
+                    session.MaxPlayers,
+                    session.IsOpen,
+                    session.IsVisible
+                );
+
+            availableRooms.Add(roomData);
+
+            Debug.Log(
+                $"Room: {roomData.RoomName}, " +
+                $"Players: {roomData.PlayerCount}/" +
+                $"{roomData.MaxPlayers}"
+            );
+        }
     }
 
     public void OnCustomAuthenticationResponse(
