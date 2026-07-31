@@ -177,6 +177,24 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         await StartSession(startArgs);
     }
 
+    //joinlobby is not meaning an actual lobby, just a fusion session
+    //so player can see all the active sessions etc.
+
+    private async void JoinLobby()
+    {
+        if (runner != null)
+        {
+            Debug.LogWarning(
+                "Cannot join lobby: a NetworkRunner already exists."
+            );
+            return;
+        }
+
+        CreateRunner();
+
+        StartGameResult result =
+            await runner.JoinSessionLobby(SessionLobby.ClientServer);
+    }
 
     #endregion
 
