@@ -656,7 +656,8 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             Debug.Log(
                 $"Room: {roomData.RoomName}, " +
                 $"Players: {roomData.PlayerCount}/" +
-                $"{roomData.MaxPlayers}"
+                $"{roomData.MaxPlayers}, " +
+                $"Joinable: {roomData.CanJoin}"
             );
         }
     }
