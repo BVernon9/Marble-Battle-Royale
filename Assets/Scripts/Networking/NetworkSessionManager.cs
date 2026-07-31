@@ -229,6 +229,8 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         try
         {
             await runnerToShutdown.Shutdown();
+
+            Debug.Log("Fusion session shut down successfully.");
         }
         finally
         {
