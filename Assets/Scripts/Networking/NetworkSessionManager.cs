@@ -94,8 +94,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     #region Session Setup
 
     private async Task StartSession(
-        GameMode gameMode,
-        string sessionName
+        StartGameArgs startArgs
     )
     {
         if (runner != null)
@@ -108,17 +107,13 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
         CreateRunner();
 
+        startArgs.SceneManager =
+            gameObject.AddComponent<
+                NetworkSceneManagerDefault
+                >();
+
         StartGameResult result =
-            await runner.StartGame(
-                new StartGameArgs
-                {
-                    GameMode = gameMode,
-                    SessionName = sessionName,
-                    SceneManager =
-                        gameObject.AddComponent<
-                            NetworkSceneManagerDefault
-                        >()
-                }
+            await runner.StartGame(startArgs
             );
 
         if (result.Ok)
@@ -139,6 +134,49 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         runner = gameObject.AddComponent<NetworkRunner>();
         runner.AddCallbacks(this);
     }
+
+    public async void HostGame(string sessionName)
+    {
+        string cleanedName = sessionName.Trim();
+
+        if (string.IsNullOrWhiteSpace(cleanedName))
+        {
+            Debug.LogWarning("A room name is required.");
+            return;
+        }
+
+        StartGameArgs startArgs =
+            new StartGameArgs
+            {
+                GameMode = GameMode.Host,
+                SessionName = cleanedName
+            };
+
+        await StartSession(startArgs);
+    }
+
+    public async void JoinGame(string sessionName)
+    {
+        string cleanedName = sessionName.Trim();
+
+        if (string.IsNullOrWhiteSpace(cleanedName))
+        {
+            Debug.LogWarning(
+                "A room must be selected before joining."
+            );
+            return;
+        }
+
+        StartGameArgs startArgs =
+            new StartGameArgs
+            {
+                GameMode = GameMode.Client,
+                SessionName = cleanedName
+            };
+
+        await StartSession(startArgs);
+    }
+
 
     #endregion
 
