@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Fusion;
 using Fusion.Sockets;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -20,25 +19,19 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     #endregion
 
-    #region Local States
+    #region Singleton
 
     public static NetworkSessionManager Instance { get; private set; }
-
-    private readonly List<RoomListItemData> availableRooms = new();
 
     #endregion
 
     #region Public Properties
-    public IReadOnlyList<RoomListItemData> AvailableRooms =>
-    availableRooms;
 
-    public bool IsServer
-    {
-        get
-        {
-            return runner != null && runner.IsServer;
-        }
-    }
+    public IReadOnlyList<RoomListItemData> AvailableRooms =>
+        availableRooms;
+
+    public bool IsServer =>
+        runner != null && runner.IsServer;
 
     public bool IsLocalPlayerWaitingForSpawn
     {
@@ -76,9 +69,11 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     #region Local State
 
     private NetworkRunner runner;
+    private NetworkSceneManagerDefault networkSceneManager;
     private NetworkObject spawnedGameManager;
 
     private readonly HashSet<PlayerRef> pendingPlayers = new();
+    private readonly List<RoomListItemData> availableRooms = new();
 
     private bool aiMarblesSpawned;
     private int nextPlayerDisplayNumber = 1;
@@ -95,50 +90,9 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     #endregion
 
-    #region Session Setup
+    #region Public Session Actions
 
-    private async Task StartSession(
-        StartGameArgs startArgs
-    )
-    {
-        if (runner != null)
-        {
-            Debug.LogWarning(
-                "Cannot start session: a network runner already exists."
-                );
-            return;
-        }
-
-        CreateRunner();
-
-        startArgs.SceneManager =
-            gameObject.AddComponent<
-                NetworkSceneManagerDefault
-                >();
-
-        StartGameResult result =
-            await runner.StartGame(startArgs
-            );
-
-        if (result.Ok)
-        {
-            Debug.Log(
-                "Fusion session started successfully."
-            );
-            return;
-        }
-
-        Debug.LogError(
-            $"Fusion failed to start: {result.ShutdownReason}"
-        );
-    }
-
-    private void CreateRunner()
-    {
-        runner = gameObject.AddComponent<NetworkRunner>();
-        runner.AddCallbacks(this);
-    }
-
+    // Creates a named Host session using settings supplied by the menu.
     public async void HostGame(string sessionName)
     {
         string cleanedName = sessionName.Trim();
@@ -159,6 +113,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         await StartSession(startArgs);
     }
 
+    // Joins the selected named session as a Client.
     public async void JoinGame(string sessionName)
     {
         string cleanedName = sessionName.Trim();
@@ -181,10 +136,8 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         await StartSession(startArgs);
     }
 
-    // Joins Fusion's matchmaking lobby so the client
-    // can receive available sessions through
-    // OnSessionListUpdated.
-
+    // Joins Fusion's matchmaking lobby so available sessions
+    // can be received through OnSessionListUpdated.
     public async void JoinLobby()
     {
         if (runner != null)
@@ -198,7 +151,9 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         CreateRunner();
 
         StartGameResult result =
-            await runner.JoinSessionLobby(SessionLobby.ClientServer);
+            await runner.JoinSessionLobby(
+                SessionLobby.ClientServer
+            );
 
         if (result.Ok)
         {
@@ -209,17 +164,15 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         Debug.LogError(
-            $"Failed to join session lobby: {result.ShutdownReason}"
+            $"Failed to join session lobby: " +
+            $"{result.ShutdownReason}"
         );
-        DestroyRunner();
+
+        DestroyFailedRunner();
     }
 
-    private void DestroyRunner()
-    {
-        Destroy(runner);
-        runner = null;
-    }
-
+    // Shuts down the current lobby or game session and clears
+    // all state that should not carry into the next session.
     public async void LeaveGame()
     {
         if (runner == null)
@@ -233,7 +186,9 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         try
         {
             await runnerToShutdown.Shutdown();
-            Debug.Log("Fusion session shut down successfully.");
+            Debug.Log(
+                "Fusion session shut down successfully."
+            );
         }
         finally
         {
@@ -242,10 +197,90 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         }
     }
 
+    #endregion
+
+    #region Session Lifecycle
+
+    // Performs the shared startup work used by both Host and Client.
+    private async Task StartSession(
+        StartGameArgs startArgs
+    )
+    {
+        if (runner != null)
+        {
+            Debug.LogWarning(
+                "Cannot start session: " +
+                "a NetworkRunner already exists."
+            );
+            return;
+        }
+
+        CreateRunner();
+        startArgs.SceneManager = GetOrCreateSceneManager();
+
+        StartGameResult result =
+            await runner.StartGame(startArgs);
+
+        if (result.Ok)
+        {
+            Debug.Log(
+                "Fusion session started successfully."
+            );
+            return;
+        }
+
+        Debug.LogError(
+            $"Fusion failed to start: {result.ShutdownReason}"
+        );
+
+        DestroyFailedRunner();
+    }
+
+    private void CreateRunner()
+    {
+        runner = gameObject.AddComponent<NetworkRunner>();
+        runner.AddCallbacks(this);
+    }
+
+    private NetworkSceneManagerDefault GetOrCreateSceneManager()
+    {
+        if (networkSceneManager != null)
+        {
+            return networkSceneManager;
+        }
+
+        networkSceneManager =
+            GetComponent<NetworkSceneManagerDefault>();
+
+        if (networkSceneManager == null)
+        {
+            networkSceneManager =
+                gameObject.AddComponent<
+                    NetworkSceneManagerDefault
+                >();
+        }
+
+        return networkSceneManager;
+    }
+
+    // Used when startup fails before a normal Shutdown is needed.
+    private void DestroyFailedRunner()
+    {
+        if (runner == null)
+        {
+            return;
+        }
+
+        Destroy(runner);
+        runner = null;
+        ResetSessionState();
+    }
+
     private void ResetSessionState()
     {
         spawnedGameManager = null;
         pendingPlayers.Clear();
+        availableRooms.Clear();
         aiMarblesSpawned = false;
         nextPlayerDisplayNumber = 1;
         nextAIDisplayNumber = 1;
@@ -475,10 +510,18 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
             if (settings == null)
             {
-                return Mathf.Clamp(fallbackAiCount,0,4);
+                return Mathf.Clamp(
+                    fallbackAiCount,
+                    0,
+                    4
+                );
             }
 
-            return Mathf.Clamp(settings.AiCount,0,4);
+            return Mathf.Clamp(
+                settings.AiCount,
+                0,
+                4
+            );
         }
     }
 
@@ -586,7 +629,41 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     #endregion
 
-    #region Fusion Callbacks
+    #region Session List Callback
+
+    // Replaces the previous room snapshot with the latest list
+    // supplied by Fusion's matchmaking lobby.
+    public void OnSessionListUpdated(
+        NetworkRunner runner,
+        List<SessionInfo> sessionList
+    )
+    {
+        availableRooms.Clear();
+
+        foreach (SessionInfo session in sessionList)
+        {
+            RoomListItemData roomData =
+                new RoomListItemData(
+                    session.Name,
+                    session.PlayerCount,
+                    session.MaxPlayers,
+                    session.IsOpen,
+                    session.IsVisible
+                );
+
+            availableRooms.Add(roomData);
+
+            Debug.Log(
+                $"Room: {roomData.RoomName}, " +
+                $"Players: {roomData.PlayerCount}/" +
+                $"{roomData.MaxPlayers}"
+            );
+        }
+    }
+
+    #endregion
+
+    #region Remaining Fusion Callbacks
 
     public void OnInputMissing(
         NetworkRunner runner,
@@ -637,34 +714,6 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         SimulationMessagePtr message
     )
     {
-    }
-
-    public void OnSessionListUpdated(
-        NetworkRunner runner,
-        List<SessionInfo> sessionList
-    )
-    {
-        availableRooms.Clear();
-
-        foreach (SessionInfo session in sessionList)
-        {
-            RoomListItemData roomData =
-                new RoomListItemData(
-                    session.Name,
-                    session.PlayerCount,
-                    session.MaxPlayers,
-                    session.IsOpen,
-                    session.IsVisible
-                );
-
-            availableRooms.Add(roomData);
-
-            Debug.Log(
-                $"Room: {roomData.RoomName}, " +
-                $"Players: {roomData.PlayerCount}/" +
-                $"{roomData.MaxPlayers}"
-            );
-        }
     }
 
     public void OnCustomAuthenticationResponse(
