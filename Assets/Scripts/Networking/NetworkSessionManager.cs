@@ -93,7 +93,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     #region Session Setup
 
-    private async Task<StartGameResult> StartSession(
+    private async Task StartSession(
         GameMode gameMode,
         string sessionName
     )
@@ -103,7 +103,9 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             Debug.LogWarning(
                 "Cannot start session: a network runner already exists."
                 );
+            return;
         }
+
         CreateRunner();
 
         StartGameResult result =
@@ -131,8 +133,6 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             $"Fusion failed to start: {result.ShutdownReason}"
         );
     }
-
-    private bool TryCreateRunner();
 
     private void CreateRunner()
     {
