@@ -229,7 +229,6 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         try
         {
             await runnerToShutdown.Shutdown();
-
             Debug.Log("Fusion session shut down successfully.");
         }
         finally
@@ -247,6 +246,10 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         nextPlayerDisplayNumber = 1;
         nextAIDisplayNumber = 1;
     }
+
+    private readonly List<RoomListItemData> availableRooms = new();
+    public IReadOnlyList<RoomListItemData> AvailableRooms =>
+        availableRooms;
 
     #endregion
 
