@@ -429,9 +429,36 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         );
     }
 
+    #endregion
+
+    #region Lobby Settings Spawning
+
     private void SpawnMatchSettingsIfNeeded(NetworkRunner runner)
     {
+        if (!runner.IsServer)
+        {
+            return;
+        }
 
+        if (spawnedMatchSettings != null)
+        {
+            return;
+        }
+
+        if (matchSettingsPrefab == null)
+        {
+            Debug.LogError(
+                "Cannot spawn Match Settings: " +
+                "matchSettingsPrefab is not assigned."
+            );
+            return;
+        }
+
+        spawnedMatchSettings = runner.Spawn(
+            matchSettingsPrefab,
+            Vector3.zero,
+            Quaternion.identity
+        );
     }
 
     #endregion
