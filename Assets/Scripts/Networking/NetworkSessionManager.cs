@@ -13,6 +13,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     [SerializeField] private NetworkObject playerPrefab;
     [SerializeField] private NetworkObject aiPrefab;
     [SerializeField] private NetworkObject gameManagerPrefab;
+    [SerializeField] private NetworkObject lobbyPlayerPrefab;
 
     [Header("AI Settings")]
     [SerializeField] private int fallbackAiCount = 1;
@@ -74,6 +75,9 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     private readonly HashSet<PlayerRef> pendingPlayers = new();
     private readonly List<RoomListItemData> availableRooms = new();
+
+    private readonly Dictionary<PlayerRef, NetworkObject>
+    lobbyPlayerObjects = new();
 
     private bool aiMarblesSpawned;
     private int nextPlayerDisplayNumber = 1;
@@ -306,6 +310,11 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
+        SpawnLobbyPlayer(
+            runner,
+            player
+        );
+
         SpawnGameManagerIfNeeded(runner);
 
         if (runner.TryGetPlayerObject(player, out _))
@@ -362,6 +371,47 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
         GameManager.Instance?.ParticipantLeft(
             leavingMarble
+        );
+    }
+
+    #endregion
+
+    #region Lobby Player Spawning
+
+    private void SpawnLobbyPlayer(
+    NetworkRunner runner,
+    PlayerRef player
+)
+    {
+        if (!runner.IsServer)
+        {
+            return;
+        }
+
+        if (lobbyPlayerPrefab == null)
+        {
+            Debug.LogError(
+                "Cannot spawn lobby player: " +
+                "lobbyPlayerPrefab is not assigned."
+            );
+            return;
+        }
+
+        if (lobbyPlayerObjects.ContainsKey(player))
+        {
+            return;
+        }
+
+        NetworkObject lobbyPlayerObject = runner.Spawn(
+            lobbyPlayerPrefab,
+            Vector3.zero,
+            Quaternion.identity,
+            player
+        );
+
+        lobbyPlayerObjects.Add(
+            player,
+            lobbyPlayerObject
         );
     }
 

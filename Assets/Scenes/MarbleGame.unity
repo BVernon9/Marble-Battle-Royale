@@ -2471,9 +2471,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BasicNetworkManager
   playerPrefab: {fileID: 4854091063392476894, guid: db4f2b927f7cd0b48b1be8f4a428753f, type: 3}
-  aiPrefab: {fileID: 5874669781431665782, guid: b17c80d105e3dd74cb2e13af3a2145b5, type: 3}
+  aiPrefab: {fileID: 5874669781431665782, guid: 88bcdb9770c48e448972eb0dda9fe576, type: 3}
   gameManagerPrefab: {fileID: 5661255044537404786, guid: 9aa1452c291c8cd41b820eaa60116b54, type: 3}
-  aiCount: 1
+  fallbackAiCount: 1
 --- !u!4 &1623719004
 Transform:
   m_ObjectHideFlags: 0
