@@ -235,6 +235,8 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
+        SpawnMatchSettingsIfNeeded(runner);
+
         Debug.LogError(
             $"Fusion failed to start: {result.ShutdownReason}"
         );

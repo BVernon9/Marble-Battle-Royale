@@ -24,6 +24,8 @@ public class MatchSettingsState : NetworkBehaviour
     #region Unity Lifecycle
     public override void Spawned()
     {
+        Instance = this;
+
         if (!Object.HasStateAuthority)
         {
             return;
@@ -56,6 +58,12 @@ public class MatchSettingsState : NetworkBehaviour
 
         MaxPlayers = Mathf.Clamp(newMaxPlayers, 2, 8);
     }
+
+    #endregion
+
+    #region Singleton
+
+    public static MatchSettingsState Instance { get; private set; }
 
     #endregion
 }
