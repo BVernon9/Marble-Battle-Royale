@@ -285,6 +285,8 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         spawnedGameManager = null;
         pendingPlayers.Clear();
         availableRooms.Clear();
+        lobbyPlayerObjects.Clear();
+
         aiMarblesSpawned = false;
         nextPlayerDisplayNumber = 1;
         nextAIDisplayNumber = 1;
@@ -352,6 +354,15 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         pendingPlayers.Remove(player);
+
+        if (lobbyPlayerObjects.TryGetValue(
+            player,
+            out NetworkObject lobbyPlayerObject
+        ))
+        {
+            runner.Despawn(lobbyPlayerObject);
+            lobbyPlayerObjects.Remove(player);
+        }
 
         bool hadSpawnedMarble =
             runner.TryGetPlayerObject(
