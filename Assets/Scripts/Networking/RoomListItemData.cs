@@ -34,3 +34,5 @@ public sealed class RoomListItemData
     public bool CanJoin => PlayerCount < MaxPlayers &&
             IsOpen &&
             IsVisible;
+
+}
