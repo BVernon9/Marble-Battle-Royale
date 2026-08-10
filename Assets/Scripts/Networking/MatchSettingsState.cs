@@ -20,6 +20,8 @@ public class MatchSettingsState : NetworkBehaviour
 
     #endregion
 
+
+    #region Unity Lifecycle
     public override void Spawned()
     {
         if (!Object.HasStateAuthority)
@@ -30,4 +32,32 @@ public class MatchSettingsState : NetworkBehaviour
         AiCount = defaultAiCount;
         MaxPlayers = defaultMaxPlayers;
     }
+
+    #endregion
+
+    #region Host Configuration
+
+    public void SetAiCount(int newAiCount)
+    {
+        if (!Object.HasStateAuthority)
+        {
+            return;
+        }
+
+        int safeAiCount = Mathf.Clamp(newAiCount, 0, 4);
+        AiCount = safeAiCount;
+    }
+
+    public void SetMaxPlayers(int newMaxPlayers)
+    {
+        if (!Object.HasStateAuthority)
+        {
+            return;
+        }
+
+        int safeMaxPlayers = Mathf.Clamp(newMaxPlayers, 2, 8);
+        MaxPlayers = safeMaxPlayers;
+    }
+
+    #endregion
 }
