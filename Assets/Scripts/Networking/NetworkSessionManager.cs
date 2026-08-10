@@ -14,6 +14,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     [SerializeField] private NetworkObject aiPrefab;
     [SerializeField] private NetworkObject gameManagerPrefab;
     [SerializeField] private NetworkObject lobbyPlayerPrefab;
+    [SerializeField] private NetworkObject matchSettingsPrefab;
 
     [Header("AI Settings")]
     [SerializeField] private int fallbackAiCount = 1;
@@ -72,6 +73,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     private NetworkRunner runner;
     private NetworkSceneManagerDefault networkSceneManager;
     private NetworkObject spawnedGameManager;
+    private NetworkObject spawnedMatchSettings;
 
     private readonly HashSet<PlayerRef> pendingPlayers = new();
     private readonly List<RoomListItemData> availableRooms = new();
@@ -286,6 +288,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         pendingPlayers.Clear();
         availableRooms.Clear();
         lobbyPlayerObjects.Clear();
+        spawnedMatchSettings = null;
 
         aiMarblesSpawned = false;
         nextPlayerDisplayNumber = 1;
@@ -424,6 +427,11 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             player,
             lobbyPlayerObject
         );
+    }
+
+    private void SpawnMatchSettingsIfNeeded(NetworkRunner runner)
+    {
+
     }
 
     #endregion

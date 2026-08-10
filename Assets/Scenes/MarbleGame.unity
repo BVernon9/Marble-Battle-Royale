@@ -2474,6 +2474,7 @@ MonoBehaviour:
   aiPrefab: {fileID: 5874669781431665782, guid: 88bcdb9770c48e448972eb0dda9fe576, type: 3}
   gameManagerPrefab: {fileID: 5661255044537404786, guid: 9aa1452c291c8cd41b820eaa60116b54, type: 3}
   lobbyPlayerPrefab: {fileID: 4408107168360786289, guid: 04c0505a14575aa4a9dcbc43a36701c6, type: 3}
+  matchSettingsPrefab: {fileID: 6356720475593193327, guid: 4dbb3520aef5e2b469b85f68e6355502, type: 3}
   fallbackAiCount: 1
 --- !u!4 &1623719004
 Transform:

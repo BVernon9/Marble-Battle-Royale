@@ -44,8 +44,7 @@ public class MatchSettingsState : NetworkBehaviour
             return;
         }
 
-        int safeAiCount = Mathf.Clamp(newAiCount, 0, 4);
-        AiCount = safeAiCount;
+        AiCount = Mathf.Clamp(newAiCount, 0, 4);
     }
 
     public void SetMaxPlayers(int newMaxPlayers)
@@ -55,8 +54,7 @@ public class MatchSettingsState : NetworkBehaviour
             return;
         }
 
-        int safeMaxPlayers = Mathf.Clamp(newMaxPlayers, 2, 8);
-        MaxPlayers = safeMaxPlayers;
+        MaxPlayers = Mathf.Clamp(newMaxPlayers, 2, 8);
     }
 
     #endregion
