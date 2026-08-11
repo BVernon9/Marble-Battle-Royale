@@ -6,8 +6,8 @@ battle-royale game. Unity 6.4 Universal 3D, C#, Photon Fusion 2 for networking, 
 for version control.
 
 Source of truth for current project state, architecture decisions and roadmap:
-- `docs/project-handover.md` — technology, conventions, working approach, current state
-- `docs/roadmap-context.md` — completed work, in-progress priorities, assessment milestones
+- `docs/MARBRAWL — Project Handover.md` — technology, conventions, working approach, current state
+- `docs/MARBRAWL_Project_Roadmap_Context.md` — completed work, in-progress priorities, assessment milestones
 
 Read both before making non-trivial suggestions. If they conflict, the roadmap file (more
 frequently updated) wins — flag the conflict rather than silently picking one.
