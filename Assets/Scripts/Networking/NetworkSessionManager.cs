@@ -232,10 +232,9 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             Debug.Log(
                 "Fusion session started successfully."
             );
+            SpawnMatchSettingsIfNeeded(runner);
             return;
         }
-
-        SpawnMatchSettingsIfNeeded(runner);
 
         Debug.LogError(
             $"Fusion failed to start: {result.ShutdownReason}"
