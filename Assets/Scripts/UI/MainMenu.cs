@@ -1,11 +1,26 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class MainMenu : MonoBehaviour
 {
-    public void PlayButton() 
+    [SerializeField] private Button playButton;
+    [SerializeField] private GameObject mainMenuPanel;
+    [SerializeField] private GameObject serverBrowserPanel;
+
+    private void OnEnable()
     {
-        SceneManager.LoadSceneAsync("MarbleGame");
+        playButton.onClick.AddListener(PlayButton);
+    }
+
+    private void OnDisable()
+    {
+        playButton.onClick.RemoveListener(PlayButton);
+    }
+
+    public void PlayButton()
+    {
+        mainMenuPanel.SetActive(false);
+        serverBrowserPanel.SetActive(true);
     }
 
     public void QuitGame()
