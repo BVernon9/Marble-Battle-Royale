@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Fusion;
@@ -31,6 +32,10 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public IReadOnlyList<RoomListItemData> AvailableRooms =>
         availableRooms;
+
+    // Raised whenever a fresh session list snapshot is received
+    // from Fusion's matchmaking lobby, so UI can refresh reactively.
+    public event Action OnAvailableRoomsChanged;
 
     public bool IsServer =>
         runner != null && runner.IsServer;
@@ -92,6 +97,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     private void Awake()
     {
         Instance = this;
+        DontDestroyOnLoad(gameObject);
     }
 
     #endregion
@@ -179,7 +185,9 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     // Shuts down the current lobby or game session and clears
     // all state that should not carry into the next session.
-    public async void LeaveGame()
+    // Returns a Task (rather than being async void) so callers can
+    // await a clean shutdown before starting a new Host/Join/Lobby action.
+    public async Task LeaveGame()
     {
         if (runner == null)
         {
@@ -757,6 +765,8 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
                 $"Joinable: {roomData.CanJoin}"
             );
         }
+
+        OnAvailableRoomsChanged?.Invoke();
     }
 
     #endregion

@@ -2441,61 +2441,10 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1431774588}
   m_CullTransparentMesh: 1
---- !u!1 &1623719002
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1623719004}
-  - component: {fileID: 1623719003}
-  m_Layer: 0
-  m_Name: BasicNetworkManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1623719003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1623719002}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e872686227d1779449c95d8cb9f99b6b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BasicNetworkManager
-  playerPrefab: {fileID: 4854091063392476894, guid: db4f2b927f7cd0b48b1be8f4a428753f, type: 3}
-  aiPrefab: {fileID: 5874669781431665782, guid: 88bcdb9770c48e448972eb0dda9fe576, type: 3}
-  gameManagerPrefab: {fileID: 5661255044537404786, guid: 9aa1452c291c8cd41b820eaa60116b54, type: 3}
-  lobbyPlayerPrefab: {fileID: 4408107168360786289, guid: 04c0505a14575aa4a9dcbc43a36701c6, type: 3}
-  matchSettingsPrefab: {fileID: 6356720475593193327, guid: 4dbb3520aef5e2b469b85f68e6355502, type: 3}
-  fallbackAiCount: 1
---- !u!4 &1623719004
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1623719002}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -9.5, y: 0.88386, z: -7.02059}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1623719004}
   - {fileID: 961739753}
   - {fileID: 203844589}
   - {fileID: 1342630164}

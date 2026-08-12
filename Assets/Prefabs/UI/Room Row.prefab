@@ -513,6 +513,7 @@ GameObject:
   - component: {fileID: 9097093381278406383}
   - component: {fileID: 817936148513885072}
   - component: {fileID: 7626105512276079157}
+  - component: {fileID: 6601099030614581802}
   m_Layer: 5
   m_Name: Room Row
   m_TagString: Untagged
@@ -646,6 +647,24 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &6601099030614581802
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8703081633639859527}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba5202b56d33f44d8283615025e041c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RoomRowView
+  roomNameText: {fileID: 7033716968462300773}
+  playerCountText: {fileID: 7140594000273317778}
+  roundStateText: {fileID: 4906737640940850206}
+  selectedOverlay: {fileID: 4207501305716065138}
+  selectionBar: {fileID: 5906584187499278481}
+  rowButton: {fileID: 7626105512276079157}
 --- !u!1 &8828157670702070107
 GameObject:
   m_ObjectHideFlags: 0
