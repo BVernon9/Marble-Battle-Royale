@@ -1,14 +1,18 @@
+using System;
 using Fusion;
 using UnityEngine;
 
 public class MatchSettingsState : NetworkBehaviour
 {
-    #region Networked Properties
+    public event Action<int> OnAiCountChanged;
+    public event Action<int> OnMaxPlayersChanged;
 
-    [Networked]
+    #region Network
+
+    [Networked, OnChangedRender(nameof(OnAiCountRender))]
     public int AiCount { get; private set; }
 
-    [Networked]
+    [Networked, OnChangedRender(nameof(OnMaxPlayersRender))]
     public int MaxPlayers { get; private set; }
 
     #endregion
@@ -19,6 +23,16 @@ public class MatchSettingsState : NetworkBehaviour
     [SerializeField] private int defaultMaxPlayers = 4;
 
     #endregion
+
+    private void OnAiCountRender()
+    {
+        OnAiCountChanged?.Invoke(AiCount);
+    }
+
+    private void OnMaxPlayersRender()
+    {
+        OnMaxPlayersChanged?.Invoke(MaxPlayers);
+    }
 
 
     #region Unity Lifecycle

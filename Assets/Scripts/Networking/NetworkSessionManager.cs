@@ -603,9 +603,9 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     {
         get
         {
-            SettingsManager settings = SettingsManager.Instance;
+            MatchSettingsState matchSettings = MatchSettingsState.Instance;
 
-            if (settings == null)
+            if (matchSettings == null)
             {
                 return Mathf.Clamp(
                     fallbackAiCount,
@@ -615,7 +615,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             }
 
             return Mathf.Clamp(
-                settings.AiCount,
+                matchSettings.AiCount,
                 0,
                 4
             );

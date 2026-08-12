@@ -6,14 +6,12 @@ public class SettingsManager : MonoBehaviour
 
     private const string DisplayNameKey = "DisplayName";
     private const string MarbleColourKey = "MarbleColourIndex";
-    private const string AiCountKey = "AiCount";
     private const string MasterVolumeKey = "MasterVolume";
     private const string MusicVolumeKey = "MusicVolume";
     private const string SfxVolumeKey = "SfxVolume";
 
     public string DisplayName { get; private set; } = "Player";
     public int MarbleColourIndex { get; private set; } = 0;
-    public int AiCount { get; private set; } = 2;
 
     public float MasterVolume { get; private set; } = 1f;
     public float MusicVolume { get; private set; } = 0.7f;
@@ -41,9 +39,6 @@ public class SettingsManager : MonoBehaviour
         MarbleColourIndex =
             PlayerPrefs.GetInt(MarbleColourKey, 0);
 
-        AiCount =
-            PlayerPrefs.GetInt(AiCountKey, 2);
-
         MasterVolume =
             PlayerPrefs.GetFloat(MasterVolumeKey, 1f);
 
@@ -66,14 +61,6 @@ public class SettingsManager : MonoBehaviour
         DisplayName = cleanedName;
 
         PlayerPrefs.SetString(DisplayNameKey, DisplayName);
-        PlayerPrefs.Save();
-    }
-
-    public void SetAiCount(int newAiCount)
-    {
-        AiCount = Mathf.Clamp(newAiCount, 0, 4);
-
-        PlayerPrefs.SetInt(AiCountKey, AiCount);
         PlayerPrefs.Save();
     }
 

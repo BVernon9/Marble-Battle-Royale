@@ -7,9 +7,6 @@ public class SettingsMenuController : MonoBehaviour
     [SerializeField] private TMP_InputField displayNameInput;
     [SerializeField] private TMP_Dropdown marbleColourDropdown;
 
-    [Header("Match Settings")]
-    [SerializeField] private TMP_Dropdown aiCountDropdown;
-
     private void OnEnable()
     {
         PopulateControls();
@@ -41,10 +38,6 @@ public class SettingsMenuController : MonoBehaviour
         marbleColourDropdown.SetValueWithoutNotify(
             settingsManager.MarbleColourIndex
         );
-
-        aiCountDropdown.SetValueWithoutNotify(
-            settingsManager.AiCount
-        );
     }
 
     private void AddListeners()
@@ -56,10 +49,6 @@ public class SettingsMenuController : MonoBehaviour
         marbleColourDropdown.onValueChanged.AddListener(
             HandleMarbleColourChanged
         );
-
-        aiCountDropdown.onValueChanged.AddListener(
-            HandleAiCountChanged
-        );
     }
 
     private void RemoveListeners()
@@ -70,10 +59,6 @@ public class SettingsMenuController : MonoBehaviour
 
         marbleColourDropdown.onValueChanged.RemoveListener(
             HandleMarbleColourChanged
-        );
-
-        aiCountDropdown.onValueChanged.RemoveListener(
-            HandleAiCountChanged
         );
     }
 
@@ -91,10 +76,5 @@ public class SettingsMenuController : MonoBehaviour
         SettingsManager.Instance.SetMarbleColourIndex(
             colourIndex
         );
-    }
-
-    private void HandleAiCountChanged(int aiCount)
-    {
-        SettingsManager.Instance.SetAiCount(aiCount);
     }
 }
