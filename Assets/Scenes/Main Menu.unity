@@ -2502,7 +2502,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 30.000366}
+  m_AnchoredPosition: {x: 0, y: 30.000427}
   m_SizeDelta: {x: -120, y: 100}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &279737214
@@ -2597,6 +2597,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LobbyPanelController
   leaveButton: {fileID: 1548643309}
+  serverBrowserPanel: {fileID: 386698184}
 --- !u!1 &314607267
 GameObject:
   m_ObjectHideFlags: 0
@@ -3656,6 +3657,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ServerBrowserPanelController
   mainMenuPanel: {fileID: 1126732459}
+  lobbyPanel: {fileID: 287153495}
   backButton: {fileID: 506431711}
   hostGameButton: {fileID: 1271632631}
   refreshButton: {fileID: 1564747880}
@@ -17099,7 +17101,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 30.000366}
+  m_AnchoredPosition: {x: 0, y: 30.000427}
   m_SizeDelta: {x: -120, y: 100}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &2069945590

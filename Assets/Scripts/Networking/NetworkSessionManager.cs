@@ -96,6 +96,12 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     private void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         Instance = this;
         DontDestroyOnLoad(gameObject);
     }
@@ -105,14 +111,15 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     #region Public Session Actions
 
     // Creates a named Host session using settings supplied by the menu.
-    public async void HostGame(string sessionName)
+    // Returns true if the session started successfully.
+    public async Task<bool> HostGame(string sessionName)
     {
         string cleanedName = sessionName.Trim();
 
         if (string.IsNullOrWhiteSpace(cleanedName))
         {
             Debug.LogWarning("A room name is required.");
-            return;
+            return false;
         }
 
         StartGameArgs startArgs =
@@ -122,11 +129,12 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
                 SessionName = cleanedName
             };
 
-        await StartSession(startArgs);
+        return await StartSession(startArgs);
     }
 
     // Joins the selected named session as a Client.
-    public async void JoinGame(string sessionName)
+    // Returns true if the session was joined successfully.
+    public async Task<bool> JoinGame(string sessionName)
     {
         string cleanedName = sessionName.Trim();
 
@@ -135,7 +143,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             Debug.LogWarning(
                 "A room must be selected before joining."
             );
-            return;
+            return false;
         }
 
         StartGameArgs startArgs =
@@ -145,7 +153,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
                 SessionName = cleanedName
             };
 
-        await StartSession(startArgs);
+        return await StartSession(startArgs);
     }
 
     // Joins Fusion's matchmaking lobby so available sessions
@@ -199,7 +207,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
         try
         {
-            await runnerToShutdown.Shutdown();
+            await runnerToShutdown.Shutdown(destroyGameObject: false);
             Debug.Log(
                 "Fusion session shut down successfully."
             );
@@ -208,6 +216,13 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         {
             Destroy(runnerToShutdown);
             ResetSessionState();
+
+            // Destroy() defers actual component removal to end of frame.
+            // Yield one frame so the old NetworkRunner is actually gone
+            // before any awaiting caller (Host/Join/Refresh) tries to
+            // AddComponent<NetworkRunner> again - otherwise it's rejected
+            // and CreateRunner() ends up with a null runner.
+            await Task.Yield();
         }
     }
 
@@ -216,7 +231,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     #region Session Lifecycle
 
     // Performs the shared startup work used by both Host and Client.
-    private async Task StartSession(
+    private async Task<bool> StartSession(
         StartGameArgs startArgs
     )
     {
@@ -226,7 +241,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
                 "Cannot start session: " +
                 "a NetworkRunner already exists."
             );
-            return;
+            return false;
         }
 
         CreateRunner();
@@ -241,7 +256,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
                 "Fusion session started successfully."
             );
             SpawnMatchSettingsIfNeeded(runner);
-            return;
+            return true;
         }
 
         Debug.LogError(
@@ -249,6 +264,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         );
 
         DestroyFailedRunner();
+        return false;
     }
 
     private void CreateRunner()

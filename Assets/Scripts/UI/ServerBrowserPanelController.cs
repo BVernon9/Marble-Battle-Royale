@@ -7,6 +7,7 @@ public class ServerBrowserPanelController : MonoBehaviour
 {
     [Header("Navigation")]
     [SerializeField] private GameObject mainMenuPanel;
+    [SerializeField] private GameObject lobbyPanel;
     [SerializeField] private Button backButton;
 
     [Header("Hosting")]
@@ -199,7 +200,17 @@ public class ServerBrowserPanelController : MonoBehaviour
                 ? SettingsManager.Instance.DisplayName
                 : "Player";
 
-        networkManager.HostGame($"{hostDisplayName}'s Game");
+        bool didStart =
+            await networkManager.HostGame($"{hostDisplayName}'s Game");
+
+        if (didStart)
+        {
+            gameObject.SetActive(false);
+            lobbyPanel.SetActive(true);
+            return;
+        }
+
+        Debug.LogError("Failed to host a game. See console for details.");
     }
 
     // Fusion has no explicit "refresh" call - the session list updates
@@ -230,7 +241,17 @@ public class ServerBrowserPanelController : MonoBehaviour
         string roomToJoin = selectedRoomName;
 
         await networkManager.LeaveGame();
-        networkManager.JoinGame(roomToJoin);
+
+        bool didJoin = await networkManager.JoinGame(roomToJoin);
+
+        if (didJoin)
+        {
+            gameObject.SetActive(false);
+            lobbyPanel.SetActive(true);
+            return;
+        }
+
+        Debug.LogError("Failed to join the room. See console for details.");
     }
 
     #endregion

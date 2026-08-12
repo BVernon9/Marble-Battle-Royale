@@ -4,6 +4,7 @@ using UnityEngine.UI;
 public class LobbyPanelController : MonoBehaviour
 {
     [SerializeField] private Button leaveButton;
+    [SerializeField] private GameObject serverBrowserPanel;
 
     private void OnEnable()
     {
@@ -21,5 +22,8 @@ public class LobbyPanelController : MonoBehaviour
         {
             await NetworkSessionManager.Instance.LeaveGame();
         }
+
+        gameObject.SetActive(false);
+        serverBrowserPanel.SetActive(true);
     }
 }

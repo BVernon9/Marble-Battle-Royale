@@ -49,6 +49,16 @@ public class MatchSettingsState : NetworkBehaviour
         MaxPlayers = defaultMaxPlayers;
     }
 
+    public override void Despawned(NetworkRunner runner, bool hasState)
+    {
+        // Guard against a stale Despawned() call (e.g. from an old
+        // session's object) clobbering a newer, still-valid Instance.
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+
     #endregion
 
     #region Host Configuration
