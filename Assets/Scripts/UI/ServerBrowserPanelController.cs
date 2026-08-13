@@ -15,6 +15,7 @@ public class ServerBrowserPanelController : MonoBehaviour
 
     [Header("Room List")]
     [SerializeField] private Button refreshButton;
+    [SerializeField] private TMP_Text roomCountText;
     [SerializeField] private Transform roomListContent;
     [SerializeField] private RoomRowView roomRowPrefab;
 
@@ -104,6 +105,8 @@ public class ServerBrowserPanelController : MonoBehaviour
             row.SetSelected(room.RoomName == selectedRoomName);
             spawnedRows.Add(row);
         }
+
+        roomCountText.text = $"{networkManager.AvailableRooms.Count} Rooms Found";
     }
 
     #endregion

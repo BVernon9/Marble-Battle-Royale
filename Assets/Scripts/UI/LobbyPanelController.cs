@@ -58,16 +58,6 @@ public class LobbyPanelController : MonoBehaviour
             return;
         }
 
-        // Disable immediately so a mash-click can't race the scene load;
-        // re-enable only if StartMatch() rejected the attempt, so the
-        // host can fix the problem (e.g. add AI) and try again.
-        startButton.interactable = false;
-
-        bool started = NetworkSessionManager.Instance.StartMatch();
-
-        if (!started)
-        {
-            startButton.interactable = true;
-        }
+        NetworkSessionManager.Instance.StartMatch();
     }
 }
