@@ -121,11 +121,6 @@ public class GameManager : NetworkBehaviour
         {
             StartCountdown();
         }
-
-        if (Keyboard.current.rKey.wasPressedThisFrame)
-        {
-            RestartRound();
-        }
     }
 
     #endregion
@@ -239,7 +234,7 @@ public class GameManager : NetworkBehaviour
         SetState(GameState.RoundOver);
     }
 
-    private void RestartRound()
+    public void RestartRound()
     {
         if (!CanModifyState())
         {

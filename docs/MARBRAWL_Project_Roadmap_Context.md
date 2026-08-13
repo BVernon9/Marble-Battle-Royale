@@ -165,13 +165,13 @@ Work through these in order unless implementation dependencies require a small a
 
 ## 3. Synchronise the lobby player list
 
-- [ ] Update the list when `OnPlayerJoined` and `OnPlayerLeft` fire.
+- [x] Update the list when `OnPlayerJoined` and `OnPlayerLeft` fire.
 - [ ] Ensure late joiners receive the complete current player list, not only later changes.
 - [ ] Remove disconnected players from both lobby data and UI.
 
 ## 4. Add host-controlled match start
 
-- [ ] The host presses Start Match.
+- [x] The host presses Start Match.
 - [ ] Validate:
   - enough participants exist;
   - room settings are valid;
@@ -181,19 +181,19 @@ Work through these in order unless implementation dependencies require a small a
 
 ## 5. Transition all players into gameplay
 
-- [ ] Use Fusion scene management so the host changes the networked scene and clients follow.
-- [ ] Do not let each client independently call `SceneManager.LoadScene`.
-- [ ] Spawn the `GameManager`, human marbles and AI only after the gameplay scene finishes loading.
+- [x] Use Fusion scene management so the host changes the networked scene and clients follow.
+- [x] Do not let each client independently call `SceneManager.LoadScene`.
+- [x] Spawn the `GameManager`, human marbles and AI only after the gameplay scene finishes loading.
 
 ## 6. Adapt the existing spawn flow
 
-- [ ] Keep the current `OnPlayerJoined` logic for registering participants.
-- [ ] Do not immediately spawn gameplay marbles while still in the lobby.
-- [ ] After the gameplay scene loads:
+- [x] Keep the current `OnPlayerJoined` logic for registering participants.
+- [x] Do not immediately spawn gameplay marbles while still in the lobby.
+- [x] After the gameplay scene loads:
   - spawn one marble per connected player;
   - apply stored lobby display name and colour;
   - spawn the authoritative lobby-selected AI count.
-- [ ] Late joining should either:
+- [x] Late joining should either:
   - be disabled once the match starts; or
   - continue using the existing pending-player/spectator behaviour.
 - [ ] Allow restarting and quitting at the end of a match:
@@ -220,8 +220,8 @@ Test the multiplayer integration incrementally:
 2. [ ] Session browser using `OnSessionListUpdated`.
 3. [ ] Lobby player list.
 4. [ ] Replicated room settings.
-5. [ ] Host-triggered scene transition.
-6. [ ] Transfer player names, colours and AI count into gameplay.
+5. [x] Host-triggered scene transition.
+6. [x] Transfer player names, colours and AI count into gameplay.
 7. [ ] Failure handling, late joins and UI polish.
 
 ---

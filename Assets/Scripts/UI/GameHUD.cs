@@ -1,5 +1,7 @@
-﻿using TMPro;
+﻿using System.Collections;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class GameHUD : MonoBehaviour
 {
@@ -17,6 +19,8 @@ public class GameHUD : MonoBehaviour
     [Header("Round Over Feedback")]
     [SerializeField] private GameObject roundOverPanel;
     [SerializeField] private TextMeshProUGUI roundOverText;
+    [SerializeField] private Button restartButton;
+    [SerializeField] private Button quitButton;
 
     [Header("Camera")]
     [SerializeField] private SpectatorController spectatorController;
@@ -27,6 +31,7 @@ public class GameHUD : MonoBehaviour
 
     private MarbleRoundState localMarble;
     private string defaultControlsText;
+    private Coroutine waitForRestartHostStatusCoroutine;
 
     #endregion
 
@@ -40,6 +45,34 @@ public class GameHUD : MonoBehaviour
         if (bottomText != null)
         {
             defaultControlsText = bottomText.text;
+        }
+    }
+
+    private void OnEnable()
+    {
+        if (quitButton != null)
+        {
+            quitButton.onClick.AddListener(HandleQuitClicked);
+        }
+
+        waitForRestartHostStatusCoroutine = StartCoroutine(WaitForRestartHostStatus());
+    }
+
+    private void OnDisable()
+    {
+        if (quitButton != null)
+        {
+            quitButton.onClick.RemoveListener(HandleQuitClicked);
+        }
+
+        if (restartButton != null)
+        {
+            restartButton.onClick.RemoveListener(HandleRestartClicked);
+        }
+
+        if (waitForRestartHostStatusCoroutine != null)
+        {
+            StopCoroutine(waitForRestartHostStatusCoroutine);
         }
     }
 
@@ -266,10 +299,9 @@ public class GameHUD : MonoBehaviour
         }
 
         roundOverText.text =
-            $"{GetWinnerText(gameManager)}\n" +
-            (IsHost()
-                ? "Press R to Restart"
-                : "Waiting for host to restart");
+            IsHost()
+                ? GetWinnerText(gameManager)
+                : $"{GetWinnerText(gameManager)}\nWaiting for host to restart";
     }
 
     private string GetWinnerText(GameManager gameManager)
@@ -283,6 +315,39 @@ public class GameHUD : MonoBehaviour
         }
 
         return $"Winner: {winnerLabel}";
+    }
+
+    #endregion
+
+    #region Round Over Controls
+
+    private IEnumerator WaitForRestartHostStatus()
+    {
+        yield return new WaitUntil(() => GameManager.Instance != null);
+
+        bool isHost = GameManager.Instance.Object.HasStateAuthority;
+
+        if (restartButton == null)
+        {
+            yield break;
+        }
+
+        restartButton.gameObject.SetActive(isHost);
+
+        if (isHost)
+        {
+            restartButton.onClick.AddListener(HandleRestartClicked);
+        }
+    }
+
+    private void HandleRestartClicked()
+    {
+        GameManager.Instance?.RestartRound();
+    }
+
+    private void HandleQuitClicked()
+    {
+        NetworkSessionManager.Instance?.QuitToMenu();
     }
 
     #endregion

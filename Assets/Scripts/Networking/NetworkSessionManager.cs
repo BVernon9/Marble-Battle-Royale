@@ -240,6 +240,25 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         runner.LoadScene(SceneRef.FromIndex(buildIndex), UnityEngine.SceneManagement.LoadSceneMode.Single);
     }
 
+    // Leaves the current session (if any) and returns this peer to the
+    // Main Menu scene. Unlike StartMatch(), this is a plain local scene
+    // load rather than runner.LoadScene() - by the time LeaveGame()
+    // completes there is no live runner left to drive a networked scene
+    // change through, and clients (who could never call runner.LoadScene
+    // anyway) need this to work too.
+    public async void QuitToMenu()
+    {
+        await LeaveGame();
+
+        int buildIndex = SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Main Menu.unity");
+
+        Debug.Log(
+            $"Quitting to menu: loading scene at build index {buildIndex}."
+        );
+
+        SceneManager.LoadScene(buildIndex, LoadSceneMode.Single);
+    }
+
     #endregion
 
     #region Session Lifecycle
