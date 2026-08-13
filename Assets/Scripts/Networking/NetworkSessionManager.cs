@@ -112,6 +112,18 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     private int nextPlayerDisplayNumber = 1;
     private int nextAIDisplayNumber = 1;
 
+    // Guards for the reactive session-end callbacks below. Both reset
+    // whenever a fresh session attempt begins (CreateRunner()).
+    // isIntentionalShutdown: LeaveGame() is already driving this
+    // teardown (Leave/Quit/Refresh) - reactive callbacks should stand
+    // down rather than duplicate its cleanup/navigation.
+    // isReturningToMenu: latched true by whichever reactive callback
+    // acts first, so if Fusion raises more than one of OnShutdown /
+    // OnDisconnectedFromServer / OnConnectFailed for the same
+    // unexpected event, only the first does anything.
+    private bool isIntentionalShutdown;
+    private bool isReturningToMenu;
+
     #endregion
 
     #region Unity Lifecycle
@@ -242,6 +254,8 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
+        isIntentionalShutdown = true;
+
         NetworkRunner runnerToShutdown = runner;
         runner = null;
 
@@ -330,11 +344,24 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     public async void QuitToMenu()
     {
         await LeaveGame();
+        ReturnToMainMenuIfNeeded("Quitting to menu");
+    }
 
+    // Shared scene-load tail for both the Quit button and the reactive
+    // session-end handling below, so there is only one call site for
+    // loading the Main Menu. Skips the load if already there (e.g. a
+    // reactive callback firing while sitting on a Main Menu panel).
+    private void ReturnToMainMenuIfNeeded(string logContext)
+    {
         int buildIndex = SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Main Menu.unity");
 
+        if (SceneManager.GetActiveScene().buildIndex == buildIndex)
+        {
+            return;
+        }
+
         Debug.Log(
-            $"Quitting to menu: loading scene at build index {buildIndex}."
+            $"{logContext}: loading scene at build index {buildIndex}."
         );
 
         SceneManager.LoadScene(buildIndex, LoadSceneMode.Single);
@@ -383,6 +410,9 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     private void CreateRunner()
     {
+        isIntentionalShutdown = false;
+        isReturningToMenu = false;
+
         runner = gameObject.AddComponent<NetworkRunner>();
         runner.AddCallbacks(this);
     }
@@ -1030,6 +1060,36 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     #endregion
 
+    #region Session End Handling
+
+    // Handles session endings we did not initiate ourselves - the host
+    // ended the room, the connection dropped, or a connect attempt
+    // failed. Always logs (useful even when guarded out below), but
+    // only tears down state and navigates once per unexpected event -
+    // see the isIntentionalShutdown/isReturningToMenu guards.
+    private void HandleUnexpectedSessionEnd(string logMessage)
+    {
+        Debug.Log(logMessage);
+
+        if (isIntentionalShutdown || isReturningToMenu)
+        {
+            return;
+        }
+
+        isReturningToMenu = true;
+
+        if (runner != null)
+        {
+            Destroy(runner);
+            runner = null;
+        }
+
+        ResetSessionState();
+        ReturnToMainMenuIfNeeded("Returning to menu after session end");
+    }
+
+    #endregion
+
     #region Remaining Fusion Callbacks
 
     public void OnInputMissing(
@@ -1045,6 +1105,9 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         ShutdownReason shutdownReason
     )
     {
+        HandleUnexpectedSessionEnd(
+            $"Session ended: {shutdownReason}"
+        );
     }
 
     public void OnConnectedToServer(
@@ -1058,6 +1121,9 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         NetDisconnectReason reason
     )
     {
+        HandleUnexpectedSessionEnd(
+            $"Disconnected from server: {reason}"
+        );
     }
 
     public void OnConnectRequest(
@@ -1074,6 +1140,9 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         NetConnectFailedReason reason
     )
     {
+        HandleUnexpectedSessionEnd(
+            $"Failed to connect: {reason}"
+        );
     }
 
     public void OnUserSimulationMessage(
