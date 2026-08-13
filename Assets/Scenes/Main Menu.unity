@@ -2523,7 +2523,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 30.000427}
+  m_AnchoredPosition: {x: 0, y: 30.000366}
   m_SizeDelta: {x: -120, y: 100}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &279737214
@@ -2618,6 +2618,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LobbyPanelController
   leaveButton: {fileID: 1548643309}
+  startButton: {fileID: 267224830}
   serverBrowserPanel: {fileID: 386698184}
 --- !u!21 &310431481
 Material:
@@ -8432,7 +8433,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -17.500061}
+  m_AnchoredPosition: {x: 0, y: -17.5}
   m_SizeDelta: {x: -120, y: -265}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1001 &957393728
@@ -16181,7 +16182,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -17.500061}
+  m_AnchoredPosition: {x: 0, y: -17.5}
   m_SizeDelta: {x: -120, y: -265}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1915908715
@@ -17283,7 +17284,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 30.000427}
+  m_AnchoredPosition: {x: 0, y: 30.000366}
   m_SizeDelta: {x: -120, y: 100}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &2069945590

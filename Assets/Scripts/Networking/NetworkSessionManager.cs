@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Fusion;
@@ -88,6 +89,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     lobbyPlayerObjects = new();
 
     private bool aiMarblesSpawned;
+    private bool gameplaySceneReady;
     private int nextPlayerDisplayNumber = 1;
     private int nextAIDisplayNumber = 1;
 
@@ -328,6 +330,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         spawnedMatchSettings = null;
 
         aiMarblesSpawned = false;
+        gameplaySceneReady = false;
         nextPlayerDisplayNumber = 1;
         nextAIDisplayNumber = 1;
     }
@@ -357,13 +360,23 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             player
         );
 
-        SpawnGameManagerIfNeeded(runner);
-
         if (runner.TryGetPlayerObject(player, out _))
         {
             return;
         }
 
+        if (!gameplaySceneReady)
+        {
+            // Still in the lobby: SpawnManager doesn't exist yet.
+            // Queue the player and spawn once the gameplay scene
+            // finishes loading (see OnSceneLoadDone).
+            pendingPlayers.Add(player);
+            return;
+        }
+
+        // Late joiner arriving after the gameplay scene is already
+        // active: fall back to the existing pending-player behaviour
+        // driven by round state.
         GameManager gameManager = GameManager.Instance;
 
         if (gameManager == null ||
@@ -380,7 +393,6 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         SpawnPlayerMarble(runner, player);
-        SpawnAIMarbles(runner);
     }
 
     public void OnPlayerLeft(
@@ -453,11 +465,15 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
+        // DontDestroyOnLoad: lobby identity must survive the host's
+        // runner.LoadScene() call into the gameplay scene so marble
+        // spawning can still read the player's chosen name/colour.
         NetworkObject lobbyPlayerObject = runner.Spawn(
             lobbyPlayerPrefab,
             Vector3.zero,
             Quaternion.identity,
-            player
+            player,
+            flags: NetworkSpawnFlags.DontDestroyOnLoad
         );
 
         lobbyPlayerObjects.Add(
@@ -491,10 +507,14 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
+        // DontDestroyOnLoad: the host's configured AI count must
+        // survive the scene transition into gameplay, not reset to
+        // the default when this object would otherwise be destroyed.
         spawnedMatchSettings = runner.Spawn(
             matchSettingsPrefab,
             Vector3.zero,
-            Quaternion.identity
+            Quaternion.identity,
+            flags: NetworkSpawnFlags.DontDestroyOnLoad
         );
     }
 
@@ -542,6 +562,26 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         int playerDisplayNumber =
             nextPlayerDisplayNumber;
 
+        string lobbyDisplayName = null;
+        int lobbyColourIndex = 0;
+
+        if (lobbyPlayerObjects.TryGetValue(player, out NetworkObject lobbyPlayerObject) &&
+            lobbyPlayerObject != null)
+        {
+            LobbyPlayerState lobbyPlayerState =
+                lobbyPlayerObject.GetComponent<LobbyPlayerState>();
+
+            if (lobbyPlayerState != null)
+            {
+                lobbyDisplayName = lobbyPlayerState.DisplayName.ToString();
+                lobbyColourIndex = lobbyPlayerState.MarbleColourIndex;
+            }
+        }
+
+        string resolvedLabel = string.IsNullOrWhiteSpace(lobbyDisplayName)
+            ? $"Player {playerDisplayNumber}"
+            : lobbyDisplayName;
+
         NetworkObject spawnedPlayer = runner.Spawn(
             playerPrefab,
             spawnPosition,
@@ -557,9 +597,8 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
                     return;
                 }
 
-                initialMarbleState.SetPlayerLabel(
-                    $"Player {playerDisplayNumber}"
-                );
+                initialMarbleState.SetPlayerLabel(resolvedLabel);
+                initialMarbleState.SetMarbleColourIndex(lobbyColourIndex);
             }
         );
 
@@ -711,6 +750,31 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         aiMarblesSpawned = true;
+    }
+
+    #endregion
+
+    #region Scene-Ready Spawning
+
+    // GameManager is spawned here, once the gameplay scene is
+    // active, rather than during the lobby: a lobby-spawned instance
+    // would be destroyed by the host's runner.LoadScene() call since
+    // it isn't flagged DontDestroyOnLoad, and it has nothing to do
+    // until gameplay starts anyway.
+    private IEnumerator SpawnGameplayParticipantsWhenReady()
+    {
+        yield return new WaitUntil(() => SpawnManager.Instance != null);
+
+        SpawnGameManagerIfNeeded(runner);
+
+        yield return new WaitUntil(() =>
+            GameManager.Instance != null &&
+            GameManager.Instance.IsReady &&
+            GameManager.Instance.CurrentState == GameState.Waiting
+        );
+
+        SpawnPendingPlayers();
+        SpawnAIMarbles(runner);
     }
 
     #endregion
@@ -873,6 +937,15 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         Debug.Log(
             $"Fusion scene load finished: {SceneManager.GetActiveScene().name}."
         );
+
+        if (!runner.IsServer)
+        {
+            return;
+        }
+
+        gameplaySceneReady = true;
+
+        StartCoroutine(SpawnGameplayParticipantsWhenReady());
     }
 
     public void OnSceneLoadStart(
