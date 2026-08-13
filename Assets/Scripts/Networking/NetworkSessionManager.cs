@@ -5,6 +5,7 @@ using Fusion;
 using Fusion.Sockets;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 {
@@ -224,6 +225,17 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             // and CreateRunner() ends up with a null runner.
             await Task.Yield();
         }
+    }
+
+    public void StartMatch()
+    {
+        int buildIndex = SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/MarbleGame.unity");
+
+        Debug.Log(
+            $"Starting match: loading scene at build index {buildIndex}."
+        );
+
+        runner.LoadScene(SceneRef.FromIndex(buildIndex), UnityEngine.SceneManagement.LoadSceneMode.Single);
     }
 
     #endregion
@@ -858,6 +870,9 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         NetworkRunner runner
     )
     {
+        Debug.Log(
+            $"Fusion scene load finished: {SceneManager.GetActiveScene().name}."
+        );
     }
 
     public void OnSceneLoadStart(

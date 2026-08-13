@@ -149,10 +149,10 @@ Work through these in order unless implementation dependencies require a small a
 
 ## 1. Move AI count out of local personal settings
 
-- [ ] Keep display name and marble colour in `SettingsManager` because they are personal preferences.
-- [ ] Move AI count into the lobby's match settings.
-- [ ] Change `MatchAiCount` so it reads the authoritative lobby/match configuration instead of `SettingsManager.Instance.AiCount`.
-- [ ] Retain a fallback only for direct gameplay-scene testing.
+- [x] Keep display name and marble colour in `SettingsManager` because they are personal preferences.
+- [x] Move AI count into the lobby's match settings.
+- [x] Change `MatchAiCount` so it reads the authoritative lobby/match configuration instead of `SettingsManager.Instance.AiCount`.
+- [x] Retain a fallback only for direct gameplay-scene testing.
 
 ## 2. Publish room settings through session properties
 
