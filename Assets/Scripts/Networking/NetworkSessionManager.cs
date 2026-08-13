@@ -101,8 +101,14 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     private readonly Dictionary<PlayerRef, NetworkObject>
     lobbyPlayerObjects = new();
 
+    // A round needs at least two marbles to be meaningful (matches the
+    // minimum GameManager.StartCountdown() itself enforces once marbles
+    // spawn), counting connected lobby players plus configured AI.
+    private const int MinimumMatchParticipants = 2;
+
     private bool aiMarblesSpawned;
     private bool gameplaySceneReady;
+    private bool matchStarting;
     private int nextPlayerDisplayNumber = 1;
     private int nextAIDisplayNumber = 1;
 
@@ -260,8 +266,41 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         }
     }
 
-    public void StartMatch()
+    // Returns true if the match actually started. On failure, logs a
+    // clear reason and leaves the host in the lobby rather than
+    // throwing or silently doing nothing.
+    public bool StartMatch()
     {
+        if (matchStarting)
+        {
+            Debug.LogWarning(
+                "Cannot start match: a start is already in progress."
+            );
+            return false;
+        }
+
+        if (runner == null)
+        {
+            Debug.LogWarning(
+                "Cannot start match: no active session."
+            );
+            return false;
+        }
+
+        int totalParticipants = lobbyPlayerObjects.Count + MatchAiCount;
+
+        if (totalParticipants < MinimumMatchParticipants)
+        {
+            Debug.LogWarning(
+                $"Cannot start match: need at least " +
+                $"{MinimumMatchParticipants} participants " +
+                $"(have {totalParticipants})."
+            );
+            return false;
+        }
+
+        matchStarting = true;
+
         int buildIndex = SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/MarbleGame.unity");
 
         Debug.Log(
@@ -279,6 +318,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         runner.LoadScene(SceneRef.FromIndex(buildIndex), UnityEngine.SceneManagement.LoadSceneMode.Single);
+        return true;
     }
 
     // Leaves the current session (if any) and returns this peer to the
@@ -403,6 +443,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
         aiMarblesSpawned = false;
         gameplaySceneReady = false;
+        matchStarting = false;
         nextPlayerDisplayNumber = 1;
         nextAIDisplayNumber = 1;
     }
