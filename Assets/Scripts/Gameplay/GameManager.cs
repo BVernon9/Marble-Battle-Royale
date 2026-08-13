@@ -1,13 +1,12 @@
 using Fusion;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public class GameManager : NetworkBehaviour
 {
     #region Serialized Fields
 
     [Header("Round Settings")]
-    [SerializeField] private float countdownSeconds = 3f;
+    [SerializeField] private float countdownSeconds = 10f;
 
     #endregion
 
@@ -62,11 +61,6 @@ public class GameManager : NetworkBehaviour
         IsReady = true;
     }
 
-    private void Update()
-    {
-        HandleHostInput();
-    }
-
     public override void FixedUpdateNetwork()
     {
         if (!CanModifyState())
@@ -90,37 +84,6 @@ public class GameManager : NetworkBehaviour
         PlayersRemaining = 0;
         WinningPlayerNumber = -1;
         WinningPlayerLabel = default;
-    }
-
-    #endregion
-
-    #region Host Input
-
-    private void HandleHostInput()
-    {
-        if (!IsReady || Object == null)
-        {
-            return;
-        }
-
-        if (Keyboard.current == null)
-        {
-            return;
-        }
-
-        NetworkSessionManager networkManager =
-            NetworkSessionManager.Instance;
-
-        if (networkManager == null ||
-            !networkManager.IsServer)
-        {
-            return;
-        }
-
-        if (Keyboard.current.cKey.wasPressedThisFrame)
-        {
-            StartCountdown();
-        }
     }
 
     #endregion
@@ -267,6 +230,7 @@ public class GameManager : NetworkBehaviour
         SetState(GameState.Waiting);
 
         NetworkSessionManager.Instance?.SpawnPendingPlayers();
+        StartCountdown();
     }
 
     private void CancelCountdown()
@@ -284,6 +248,7 @@ public class GameManager : NetworkBehaviour
         SetState(GameState.Waiting);
 
         NetworkSessionManager.Instance?.SpawnPendingPlayers();
+        StartCountdown();
     }
 
     #endregion

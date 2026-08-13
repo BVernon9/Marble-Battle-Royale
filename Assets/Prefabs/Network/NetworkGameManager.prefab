@@ -45,7 +45,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2571d583c8f8b141981e20fe3eefd6c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
-  countdownSeconds: 3
+  countdownSeconds: 10
   _CurrentState: 0
   _RoundElapsedTime: 0
   _CountdownTimeRemaining: 0

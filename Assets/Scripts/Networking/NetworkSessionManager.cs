@@ -794,6 +794,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
         SpawnPendingPlayers();
         SpawnAIMarbles(runner);
+        GameManager.Instance?.StartCountdown();
     }
 
     #endregion
