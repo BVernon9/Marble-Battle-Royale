@@ -18,7 +18,7 @@ public class RoomRowView : MonoBehaviour
     {
         RoomName = data.RoomName;
 
-        roomNameText.text = data.HostName;
+        roomNameText.text = data.RoomDisplayName;
         playerCountText.text = $"{data.PlayerCount} / {data.MaxPlayers}";
         roundStateText.text = GetRoundStateLabel(data);
 

@@ -44,4 +44,14 @@ public sealed class RoomListItemData
             IsOpen &&
             IsVisible;
 
+    // Display-only room name: the technical RoomName (SessionName)
+    // keeps its "'s Game" suffix for matchmaking uniqueness - this is
+    // the "'s Room" label shown to players, derived from the host's
+    // raw display name (HostName), not the technical session name.
+    public string RoomDisplayName =>
+        FormatRoomName(HostName);
+
+    public static string FormatRoomName(string hostName) =>
+        $"{hostName}'s Room";
+
 }

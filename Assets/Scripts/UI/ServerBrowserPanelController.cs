@@ -136,7 +136,7 @@ public class ServerBrowserPanelController : MonoBehaviour
         bool isFull = selectedRoom.PlayerCount >= selectedRoom.MaxPlayers;
         bool isInProgress = selectedRoom.MatchState == "InProgress";
 
-        selectedRoomNameText.text = selectedRoom.HostName;
+        selectedRoomNameText.text = selectedRoom.RoomDisplayName;
         selectedHostValueText.text = selectedRoom.HostName;
         selectedPlayersValueText.text =
             $"{selectedRoom.PlayerCount} / {selectedRoom.MaxPlayers}";

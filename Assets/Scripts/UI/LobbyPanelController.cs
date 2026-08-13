@@ -1,4 +1,6 @@
 using System.Collections;
+using Fusion;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,8 +9,10 @@ public class LobbyPanelController : MonoBehaviour
     [SerializeField] private Button leaveButton;
     [SerializeField] private Button startButton;
     [SerializeField] private GameObject serverBrowserPanel;
+    [SerializeField] private TMP_Text roomNameText;
 
     private Coroutine startMatchCoroutine;
+    private Coroutine roomNameCoroutine;
 
     private void OnEnable()
     {
@@ -16,6 +20,7 @@ public class LobbyPanelController : MonoBehaviour
         startButton.onClick.AddListener(HandleStartMatchClicked);
 
         startMatchCoroutine = StartCoroutine(WaitForHostStatus());
+        roomNameCoroutine = StartCoroutine(WaitForRoomName());
     }
 
     private void OnDisable()
@@ -25,6 +30,9 @@ public class LobbyPanelController : MonoBehaviour
 
         if (startMatchCoroutine != null)
             StopCoroutine(startMatchCoroutine);
+
+        if (roomNameCoroutine != null)
+            StopCoroutine(roomNameCoroutine);
     }
 
     private IEnumerator WaitForHostStatus()
@@ -33,6 +41,51 @@ public class LobbyPanelController : MonoBehaviour
 
         bool isHost = MatchSettingsState.Instance.Object.HasStateAuthority;
         startButton.interactable = isHost;
+    }
+
+    // Reads the host's name off LobbyPlayerState rather than session
+    // properties: for the host peer, SessionInfo.Properties set at
+    // creation only reflect back after a server round trip, so a
+    // synchronous read here can miss it - LobbyPlayerListController's
+    // host-badge lookup already relies on this same mechanism and
+    // doesn't have that gap, so this reuses it.
+    private IEnumerator WaitForRoomName()
+    {
+        string hostDisplayName = null;
+
+        yield return new WaitUntil(
+            () => TryGetHostDisplayName(out hostDisplayName)
+        );
+
+        roomNameText.text = RoomListItemData.FormatRoomName(hostDisplayName);
+    }
+
+    private static bool TryGetHostDisplayName(out string hostDisplayName)
+    {
+        hostDisplayName = null;
+
+        if (MatchSettingsState.Instance == null)
+        {
+            return false;
+        }
+
+        PlayerRef hostPlayer = MatchSettingsState.Instance.HostPlayer;
+
+        LobbyPlayerState[] players =
+            FindObjectsByType<LobbyPlayerState>(FindObjectsSortMode.None);
+
+        foreach (LobbyPlayerState player in players)
+        {
+            if (player.Player != hostPlayer || player.DisplayName.Length == 0)
+            {
+                continue;
+            }
+
+            hostDisplayName = player.DisplayName.ToString();
+            return true;
+        }
+
+        return false;
     }
 
     private async void HandleLeaveClicked()
