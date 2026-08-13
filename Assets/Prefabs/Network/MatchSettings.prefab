@@ -67,4 +67,4 @@ MonoBehaviour:
   _AiCount: 0
   _MaxPlayers: 0
   defaultAiCount: 1
-  defaultMaxPlayers: 4
+  defaultMaxPlayers: 8

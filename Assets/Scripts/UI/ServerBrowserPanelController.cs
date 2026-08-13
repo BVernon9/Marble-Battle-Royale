@@ -25,8 +25,11 @@ public class ServerBrowserPanelController : MonoBehaviour
     [SerializeField] private TMP_Text selectedHostValueText;
     [SerializeField] private TMP_Text selectedPlayersValueText;
     [SerializeField] private TMP_Text selectedRoundStateValueText;
+    [SerializeField] private TMP_Text selectedAiCountValueText;
+    [SerializeField] private TMP_Text selectedMatchStateValueText;
     [SerializeField] private GameObject joinNoticeText;
     [SerializeField] private Button joinButton;
+    [SerializeField] private TMP_Text joinButtonText;
 
     private readonly List<RoomRowView> spawnedRows = new();
     private string selectedRoomName;
@@ -127,14 +130,25 @@ public class ServerBrowserPanelController : MonoBehaviour
         noSelectionPanel.SetActive(false);
         selectedRoomPanel.SetActive(true);
 
-        selectedRoomNameText.text = selectedRoom.RoomName;
-        selectedHostValueText.text = selectedRoom.RoomName;
+        bool isFull = selectedRoom.PlayerCount >= selectedRoom.MaxPlayers;
+        bool isInProgress = selectedRoom.MatchState == "InProgress";
+
+        selectedRoomNameText.text = selectedRoom.HostName;
+        selectedHostValueText.text = selectedRoom.HostName;
         selectedPlayersValueText.text =
             $"{selectedRoom.PlayerCount} / {selectedRoom.MaxPlayers}";
         selectedRoundStateValueText.text =
-            selectedRoom.IsOpen ? "OPEN" : "IN PROGRESS";
+            isFull ? "FULL" : (isInProgress ? "IN PROGRESS" : "OPEN");
+        selectedAiCountValueText.text = selectedRoom.AiCount.ToString();
+        selectedMatchStateValueText.text = selectedRoom.MatchState;
 
-        joinNoticeText.SetActive(!selectedRoom.IsOpen);
+        // Reuses the existing pending-player/spectator system: joining
+        // a room whose match is already in progress routes through
+        // NetworkSessionManager.OnPlayerJoined's late-joiner branch,
+        // which already spectates until the next round - this only
+        // needs to set expectations correctly before the click.
+        joinButtonText.text = isInProgress ? "JOIN AS SPECTATOR" : "JOIN";
+        joinNoticeText.SetActive(isInProgress);
         joinButton.interactable = selectedRoom.CanJoin;
     }
 
@@ -201,7 +215,7 @@ public class ServerBrowserPanelController : MonoBehaviour
                 : "Player";
 
         bool didStart =
-            await networkManager.HostGame($"{hostDisplayName}'s Game");
+            await networkManager.HostGame(hostDisplayName);
 
         if (didStart)
         {

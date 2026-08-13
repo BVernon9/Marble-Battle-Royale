@@ -156,18 +156,19 @@ Work through these in order unless implementation dependencies require a small a
 
 ## 2. Publish room settings through session properties
 
-- [ ] When hosting, expose browser-relevant data through Fusion session properties, such as:
+- [x] When hosting, expose browser-relevant data through Fusion session properties, such as:
   - AI count;
   - map identifier;
   - match state;
   - optional host-selected maximum players.
-- [ ] Use these properties so the server browser can show useful information before a player joins.
+  - (AI count, match state and host display name are published; max players is exposed but not yet host-selectable in the UI; no map identifier exists yet since there's no map selection feature.)
+- [x] Use these properties so the server browser can show useful information before a player joins.
 
 ## 3. Synchronise the lobby player list
 
 - [x] Update the list when `OnPlayerJoined` and `OnPlayerLeft` fire.
 - [ ] Ensure late joiners receive the complete current player list, not only later changes.
-- [ ] Remove disconnected players from both lobby data and UI.
+- [x] Remove disconnected players from both lobby data and UI.
 
 ## 4. Add host-controlled match start
 
@@ -196,7 +197,7 @@ Work through these in order unless implementation dependencies require a small a
 - [x] Late joining should either:
   - be disabled once the match starts; or
   - continue using the existing pending-player/spectator behaviour.
-- [ ] Allow restarting and quitting at the end of a match:
+- [x] Allow restarting and quitting at the end of a match:
   - host: restart and quit controls;
   - client: waiting or quit control.
 
@@ -218,7 +219,7 @@ Test the multiplayer integration incrementally:
 
 1. [ ] Explicit Host and Join using a typed room name.
 2. [ ] Session browser using `OnSessionListUpdated`.
-3. [ ] Lobby player list.
+3. [x] Lobby player list.
 4. [ ] Replicated room settings.
 5. [x] Host-triggered scene transition.
 6. [x] Transfer player names, colours and AI count into gameplay.

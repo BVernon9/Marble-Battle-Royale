@@ -18,7 +18,7 @@ public class RoomRowView : MonoBehaviour
     {
         RoomName = data.RoomName;
 
-        roomNameText.text = data.RoomName;
+        roomNameText.text = data.HostName;
         playerCountText.text = $"{data.PlayerCount} / {data.MaxPlayers}";
         roundStateText.text = GetRoundStateLabel(data);
 
@@ -41,14 +41,14 @@ public class RoomRowView : MonoBehaviour
 
     private static string GetRoundStateLabel(RoomListItemData data)
     {
-        if (!data.IsOpen)
-        {
-            return "IN PROGRESS";
-        }
-
         if (data.PlayerCount >= data.MaxPlayers)
         {
             return "FULL";
+        }
+
+        if (data.MatchState == "InProgress")
+        {
+            return "IN PROGRESS";
         }
 
         return "OPEN";

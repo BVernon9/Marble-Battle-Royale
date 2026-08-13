@@ -15,12 +15,19 @@ public class MatchSettingsState : NetworkBehaviour
     [Networked, OnChangedRender(nameof(OnMaxPlayersRender))]
     public int MaxPlayers { get; private set; }
 
+    // Recorded explicitly rather than relying on Object.StateAuthority:
+    // this object is spawned without input authority, so
+    // StateAuthority reads as PlayerRef.None for every peer, host
+    // included - there is no other reliable way to identify the host.
+    [Networked]
+    public PlayerRef HostPlayer { get; private set; }
+
     #endregion
 
     #region Serialized Fields
 
     [SerializeField] private int defaultAiCount = 1;
-    [SerializeField] private int defaultMaxPlayers = 4;
+    [SerializeField] private int defaultMaxPlayers = 8;
 
     #endregion
 
@@ -47,6 +54,7 @@ public class MatchSettingsState : NetworkBehaviour
 
         AiCount = defaultAiCount;
         MaxPlayers = defaultMaxPlayers;
+        HostPlayer = Runner.LocalPlayer;
     }
 
     public override void Despawned(NetworkRunner runner, bool hasState)

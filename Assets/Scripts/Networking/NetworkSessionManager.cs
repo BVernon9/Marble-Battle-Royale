@@ -22,6 +22,13 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     [Header("AI Settings")]
     [SerializeField] private int fallbackAiCount = 1;
 
+    [Header("Session Settings")]
+    // StartGameArgs.PlayerCount is Fusion's actual room-capacity field;
+    // MatchSettingsState.MaxPlayers doesn't exist yet at the point
+    // HostGame() builds StartGameArgs (no runner/session exists until
+    // StartSession() succeeds), so hosting always uses this fallback.
+    [SerializeField] private int fallbackMaxPlayers = 8;
+
     #endregion
 
     #region Singleton
@@ -34,6 +41,12 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public IReadOnlyList<RoomListItemData> AvailableRooms =>
         availableRooms;
+
+    // Exposed so lobby UI (e.g. the player roster) can read the
+    // marble colour palette off the prefab asset without needing a
+    // live spawned marble instance.
+    public NetworkObject PlayerPrefab =>
+        playerPrefab;
 
     // Raised whenever a fresh session list snapshot is received
     // from Fusion's matchmaking lobby, so UI can refresh reactively.
@@ -113,15 +126,16 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     #region Public Session Actions
 
-    // Creates a named Host session using settings supplied by the menu.
-    // Returns true if the session started successfully.
-    public async Task<bool> HostGame(string sessionName)
+    // Creates a Host session named after the host, using settings
+    // supplied by the menu. Returns true if the session started
+    // successfully.
+    public async Task<bool> HostGame(string hostDisplayName)
     {
-        string cleanedName = sessionName.Trim();
+        string cleanedName = hostDisplayName.Trim();
 
         if (string.IsNullOrWhiteSpace(cleanedName))
         {
-            Debug.LogWarning("A room name is required.");
+            Debug.LogWarning("A host name is required.");
             return false;
         }
 
@@ -129,7 +143,24 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             new StartGameArgs
             {
                 GameMode = GameMode.Host,
-                SessionName = cleanedName
+                // SessionName remains the unique technical room
+                // identifier used for JoinGame() matching - the UI
+                // displays HostName (below) instead, so it never needs
+                // to know about or strip this suffix.
+                SessionName = $"{cleanedName}'s Game",
+                PlayerCount = fallbackMaxPlayers,
+                // Session properties can only be created here, at
+                // session-creation time - UpdateCustomProperties()
+                // silently fails (returns false) for any key that
+                // wasn't declared upfront. The real AiCount is pushed
+                // moments later once MatchSettingsState spawns, in
+                // SpawnMatchSettingsIfNeeded().
+                SessionProperties = new Dictionary<string, SessionProperty>
+                {
+                    { "AiCount", fallbackAiCount },
+                    { "MatchState", "Waiting" },
+                    { "HostName", cleanedName }
+                }
             };
 
         return await StartSession(startArgs);
@@ -236,6 +267,16 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         Debug.Log(
             $"Starting match: loading scene at build index {buildIndex}."
         );
+
+        if (runner.SessionInfo != null)
+        {
+            runner.SessionInfo.UpdateCustomProperties(
+                new Dictionary<string, SessionProperty>
+                {
+                    { "MatchState", "InProgress" }
+                }
+            );
+        }
 
         runner.LoadScene(SceneRef.FromIndex(buildIndex), UnityEngine.SceneManagement.LoadSceneMode.Single);
     }
@@ -346,6 +387,18 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         pendingPlayers.Clear();
         availableRooms.Clear();
         lobbyPlayerObjects.Clear();
+
+        if (spawnedMatchSettings != null)
+        {
+            MatchSettingsState matchSettings =
+                spawnedMatchSettings.GetComponent<MatchSettingsState>();
+
+            if (matchSettings != null)
+            {
+                matchSettings.OnAiCountChanged -= HandleAiCountChangedForSessionProperties;
+            }
+        }
+
         spawnedMatchSettings = null;
 
         aiMarblesSpawned = false;
@@ -534,6 +587,39 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             Vector3.zero,
             Quaternion.identity,
             flags: NetworkSpawnFlags.DontDestroyOnLoad
+        );
+
+        MatchSettingsState matchSettings =
+            spawnedMatchSettings.GetComponent<MatchSettingsState>();
+
+        // Initial properties are set explicitly rather than relying on
+        // OnAiCountChanged alone: OnChangedRender fires at Fusion's
+        // render step, not synchronously with the AiCount assignment
+        // inside Spawned(), so the event isn't guaranteed to have fired
+        // yet by the time this method returns.
+        runner.SessionInfo.UpdateCustomProperties(
+            new Dictionary<string, SessionProperty>
+            {
+                { "AiCount", matchSettings.AiCount },
+                { "MatchState", "Waiting" }
+            }
+        );
+
+        matchSettings.OnAiCountChanged += HandleAiCountChangedForSessionProperties;
+    }
+
+    private void HandleAiCountChangedForSessionProperties(int newAiCount)
+    {
+        if (runner == null || runner.SessionInfo == null)
+        {
+            return;
+        }
+
+        runner.SessionInfo.UpdateCustomProperties(
+            new Dictionary<string, SessionProperty>
+            {
+                { "AiCount", newAiCount }
+            }
         );
     }
 
@@ -859,21 +945,41 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
         foreach (SessionInfo session in sessionList)
         {
+            int aiCount =
+                session.Properties.TryGetValue("AiCount", out SessionProperty aiCountProperty)
+                    ? (int)aiCountProperty
+                    : 0;
+
+            string matchState =
+                session.Properties.TryGetValue("MatchState", out SessionProperty matchStateProperty)
+                    ? (string)matchStateProperty
+                    : "Waiting";
+
+            string hostName =
+                session.Properties.TryGetValue("HostName", out SessionProperty hostNameProperty)
+                    ? (string)hostNameProperty
+                    : session.Name;
+
             RoomListItemData roomData =
                 new RoomListItemData(
                     session.Name,
                     session.PlayerCount,
                     session.MaxPlayers,
                     session.IsOpen,
-                    session.IsVisible
+                    session.IsVisible,
+                    aiCount,
+                    matchState,
+                    hostName
                 );
 
             availableRooms.Add(roomData);
 
             Debug.Log(
                 $"Room: {roomData.RoomName}, " +
+                $"Host: {roomData.HostName}, " +
                 $"Players: {roomData.PlayerCount}/" +
                 $"{roomData.MaxPlayers}, " +
+                $"AI: {roomData.AiCount}, State: {roomData.MatchState}, " +
                 $"Joinable: {roomData.CanJoin}"
             );
         }

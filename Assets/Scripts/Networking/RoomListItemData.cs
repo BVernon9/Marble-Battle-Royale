@@ -9,6 +9,9 @@ public sealed class RoomListItemData
     public int MaxPlayers { get; }
     public bool IsOpen { get; }
     public bool IsVisible { get; }
+    public int AiCount { get; }
+    public string MatchState { get; }
+    public string HostName { get; }
 
     #endregion
 
@@ -19,7 +22,10 @@ public sealed class RoomListItemData
         int playerCount,
         int maxPlayers,
         bool isOpen,
-        bool isVisible
+        bool isVisible,
+        int aiCount,
+        string matchState,
+        string hostName
     )
     {
         RoomName = roomName;
@@ -27,6 +33,9 @@ public sealed class RoomListItemData
         MaxPlayers = maxPlayers;
         IsOpen = isOpen;
         IsVisible = isVisible;
+        AiCount = aiCount;
+        MatchState = matchState;
+        HostName = hostName;
     }
 
     #endregion

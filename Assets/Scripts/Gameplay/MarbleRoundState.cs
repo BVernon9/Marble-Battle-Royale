@@ -37,6 +37,11 @@ public class MarbleRoundState : NetworkBehaviour
     public int PlayerNumber { get; private set; } = -1;
     public string PlayerLabel => NetworkedPlayerLabel.ToString();
 
+    // Exposed so lobby UI can read the same colour palette off the
+    // player prefab asset, keeping the lobby roster's colour preview
+    // in sync with the actual gameplay marble colours.
+    public Color[] MarbleColours => marbleColours;
+
     #endregion
 
     #region Cached Components
