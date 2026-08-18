@@ -12,12 +12,32 @@ public class AIMovement : NetworkBehaviour
     [SerializeField] private float maxSpeed = 6f;
     [SerializeField] private float stoppingDistance = 1.2f;
 
+    [Header("Edge Avoidance")]
+    [SerializeField] private float edgeLookAheadDistance = 1.2f;
+    [SerializeField] private float edgeProbeHeight = 0.5f;
+    [SerializeField] private float edgeProbeDepth = 2f;
+
+    [Header("Stuck Detection")]
+    [SerializeField] private float stuckVelocityThreshold = 0.5f;
+    [SerializeField] private float stuckTimeThreshold = 1.5f;
+
+    [Header("Random Movement")]
+    [SerializeField] private float randomDirectionInterval = 2f;
+
     #endregion
 
     #region Cached Components
 
     private Rigidbody rb;
     private MarbleRoundState roundState;
+
+    #endregion
+
+    #region Runtime State
+
+    private float stuckTimer;
+    private Vector3 randomDirection;
+    private float randomDirectionTimer;
 
     #endregion
 
@@ -37,13 +57,23 @@ public class AIMovement : NetworkBehaviour
         }
 
         MarbleRoundState nearestTarget = FindNearestActiveMarble();
+        Vector3 travelDirection = nearestTarget != null
+            ? GetDirectionToTarget(nearestTarget)
+            : GetFallbackDirection();
 
-        if (nearestTarget == null)
+        if (IsEdgeAhead(travelDirection, out Vector3 avoidDirection))
         {
+            MoveInDirection(avoidDirection);
             return;
         }
 
-        MoveTowardsTarget(nearestTarget);
+        if (nearestTarget != null && !IsStuck())
+        {
+            MoveTowardsTarget(nearestTarget, travelDirection);
+            return;
+        }
+
+        MoveRandomly();
     }
 
     #endregion
@@ -70,6 +100,48 @@ public class AIMovement : NetworkBehaviour
         }
 
         return roundState.State == ParticipantState.Active;
+    }
+
+    private bool IsEdgeAhead(Vector3 travelDirection, out Vector3 avoidDirection)
+    {
+        avoidDirection = Vector3.zero;
+
+        if (travelDirection.sqrMagnitude < 0.0001f)
+        {
+            return false;
+        }
+
+        Vector3 probeOrigin = transform.position
+            + travelDirection.normalized * edgeLookAheadDistance
+            + Vector3.up * edgeProbeHeight;
+
+        bool groundFound = Physics.Raycast(
+            probeOrigin,
+            Vector3.down,
+            edgeProbeHeight + edgeProbeDepth
+        );
+
+        if (groundFound)
+        {
+            return false;
+        }
+
+        avoidDirection = -travelDirection.normalized;
+        return true;
+    }
+
+    private bool IsStuck()
+    {
+        if (rb.linearVelocity.magnitude < stuckVelocityThreshold)
+        {
+            stuckTimer += Runner.DeltaTime;
+        }
+        else
+        {
+            stuckTimer = 0f;
+        }
+
+        return stuckTimer >= stuckTimeThreshold;
     }
 
     #endregion
@@ -117,14 +189,54 @@ public class AIMovement : NetworkBehaviour
 
     #region Movement
 
-    private void MoveTowardsTarget(MarbleRoundState target)
+    private Vector3 GetDirectionToTarget(MarbleRoundState target)
     {
         Vector3 offset = target.transform.position - transform.position;
         offset.y = 0f;
+        return offset.normalized;
+    }
 
+    private Vector3 GetFallbackDirection()
+    {
+        Vector3 velocity = rb.linearVelocity;
+        velocity.y = 0f;
+
+        return velocity.sqrMagnitude > 0.01f
+            ? velocity.normalized
+            : Vector3.zero;
+    }
+
+    private void MoveTowardsTarget(MarbleRoundState target, Vector3 direction)
+    {
+        Vector3 offset = target.transform.position - transform.position;
+        offset.y = 0f;
         float distance = offset.magnitude;
 
         if (distance < stoppingDistance)
+        {
+            return;
+        }
+
+        MoveInDirection(direction);
+    }
+
+    private void MoveRandomly()
+    {
+        randomDirectionTimer -= Runner.DeltaTime;
+
+        if (randomDirectionTimer <= 0f || randomDirection == Vector3.zero)
+        {
+            float angle = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+            randomDirection = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+            randomDirectionTimer = randomDirectionInterval;
+        }
+
+        MoveInDirection(randomDirection);
+    }
+
+    private void MoveInDirection(Vector3 direction)
+    {
+        if (direction.sqrMagnitude < 0.0001f)
         {
             return;
         }
@@ -134,12 +246,7 @@ public class AIMovement : NetworkBehaviour
             return;
         }
 
-        Vector3 direction = offset.normalized;
-
-        rb.AddForce(
-            direction * moveForce,
-            ForceMode.Force
-        );
+        rb.AddForce(direction.normalized * moveForce, ForceMode.Force);
     }
 
     #endregion
