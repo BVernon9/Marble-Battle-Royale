@@ -229,4 +229,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AIMovement
   moveForce: 8
   maxSpeed: 6
-  stoppingDistance: 1.2
+  stoppingDistance: 1.5
+  edgeLookAheadDistance: 5
+  edgeProbeHeight: 0.5
+  edgeProbeDepth: 2
+  stuckVelocityThreshold: 0.5
+  stuckTimeThreshold: 1.5
+  randomDirectionInterval: 2

@@ -241,12 +241,16 @@ public class AIMovement : NetworkBehaviour
             return;
         }
 
-        if (rb.linearVelocity.magnitude >= maxSpeed)
+        Vector3 normalizedDirection = direction.normalized;
+
+        bool accelerating = Vector3.Dot(normalizedDirection, rb.linearVelocity) > 0f;
+
+        if (accelerating && rb.linearVelocity.magnitude >= maxSpeed)
         {
             return;
         }
 
-        rb.AddForce(direction.normalized * moveForce, ForceMode.Force);
+        rb.AddForce(normalizedDirection * moveForce, ForceMode.Force);
     }
 
     #endregion

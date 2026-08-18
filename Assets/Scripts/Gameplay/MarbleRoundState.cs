@@ -246,6 +246,7 @@ public class MarbleRoundState : NetworkBehaviour
             return;
         }
 
+        State = ParticipantState.Waiting;
         resetRequested = true;
     }
 
@@ -285,8 +286,6 @@ public class MarbleRoundState : NetworkBehaviour
 
     private void ApplyReset()
     {
-        State = ParticipantState.Waiting;
-
         rb.isKinematic = false;
         rb.detectCollisions = true;
         rb.linearVelocity = Vector3.zero;
