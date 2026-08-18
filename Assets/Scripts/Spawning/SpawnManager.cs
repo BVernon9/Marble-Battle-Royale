@@ -2,46 +2,39 @@ using UnityEngine;
 
 public class SpawnManager : MonoBehaviour
 {
-    [Header("Spawn Bounds")]
-    [SerializeField] private Transform northWall;
-    [SerializeField] private Transform southWall;
-    [SerializeField] private Transform eastWall;
-    [SerializeField] private Transform westWall;
+    [Header("Arena")]
+    [SerializeField] private GameObject arenaRoot;
 
     [Header("Spawn Settings")]
-    [SerializeField] private float spawnY = 5f;
-    [SerializeField] private float wallPadding = 1.5f;
     [SerializeField] private float minSpawnDistance = 2f;
     [SerializeField] private int maxSpawnAttempts = 20;
+
+    private SpawnArea[] spawnAreas;
 
     public static SpawnManager Instance { get; private set; }
 
     public Vector3 GetRandomSpawnPosition() 
     {
-        if (northWall == null || southWall == null || eastWall == null || westWall == null)
+        if (arenaRoot == null || spawnAreas.Length == 0)
         {
-            Debug.LogError("SpawnManager is missing one or more wall references.");
+            Debug.Log("arenaroot not provided or spawnareas missing");
             return Vector3.zero;
         }
-        Vector3 candidatePosition = Vector3.zero;
-        float minX = westWall.position.x + wallPadding;
-        float maxX = eastWall.position.x - wallPadding;
-        float minZ = southWall.position.z + wallPadding;
-        float maxZ = northWall.position.z - wallPadding;
 
+        Vector3 candidatePosition = Vector3.zero;
         for (int attempt = 0; attempt < maxSpawnAttempts; attempt++)
         {
             //choose random x between min x and max x
-            float randomX = Random.Range(minX, maxX);
-            float randomZ = Random.Range(minZ, maxZ);
-
-            candidatePosition = new Vector3(randomX, spawnY, randomZ);
+            int randomAreaIndex = Random.Range(0, spawnAreas.Length);
+            SpawnArea chosenArea = spawnAreas[randomAreaIndex];
+            candidatePosition = chosenArea.GetRandomPointInArea();
 
             if (IsSpawnPositionValid(candidatePosition))
             {
                 return candidatePosition;
             }
         }
+
         Debug.LogWarning("Could not find a clear spawn position. Using last generated position.");
         return candidatePosition;
     }
@@ -85,5 +78,6 @@ public class SpawnManager : MonoBehaviour
     private void Awake()
     {
         Instance = this;
+        spawnAreas = arenaRoot.GetComponentsInChildren<SpawnArea>();
     }
 }
