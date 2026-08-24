@@ -39,3 +39,28 @@ First run; rotation established above.
   that it's a known rough edge, not a designed behaviour.
 
 **Next run:** Area 2 — session lifecycle.
+
+---
+
+## 2026-08-24 — Area 2: Session lifecycle (host, join, leave, disconnect)
+
+Questions covered: what the session manager does; why hosting tears down the
+room-browsing connection first; the deferred-destroy bug when hosting straight
+after backing out of the server browser.
+
+**Didn't reduce to a clean one-liner — worth practising separately:**
+
+- The unexpected-disconnect handling uses *two* separate flags, and saying why
+  one wouldn't do takes more than a sentence. One flag means "I'm the one ending
+  this, stand down"; the other means "something unexpected ended it and I've
+  already reacted, don't react twice." They exist because Fusion can raise up to
+  three different end-of-session callbacks for the same event. Try phrasing it as
+  "one tells the safety net I meant to do this, the other stops the safety net
+  firing three times."
+
+- Likely follow-up worth rehearsing: room capacity comes from a fallback value on
+  the manager, not from the networked match settings, because capacity has to be
+  decided before the session exists and the settings object only spawns after it.
+  Chicken-and-egg — sayable in two sentences but easy to fumble under pressure.
+
+**Next run:** Area 3 — lobby roster and networked player data.
