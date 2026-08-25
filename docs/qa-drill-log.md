@@ -200,3 +200,40 @@ buys you that starting immediately wouldn't.
   submission so the roadmap doesn't undersell the build.
 
 **Next run:** Area 7 — elimination, respawn and the pre-round lock.
+
+---
+
+## 2026-08-25 — Area 7: Elimination, respawn and the pre-round lock
+
+Questions covered: what happens when a marble falls off; why an eliminated marble
+is switched off rather than deleted; why only the host decides an elimination.
+
+**Didn't reduce to a clean one-liner — worth practising separately:**
+
+- "Removing a marble from play" is actually two halves living in different places,
+  and that's easy to fumble. The physics half (frozen, collisions off) only happens
+  on the host, because only the host touches gameplay state. The visual half (marble
+  vanishes) happens on every machine, triggered by the state change arriving over the
+  network. Practise it as "the host decides and stops it moving; everyone's copy
+  reacts by hiding it." Don't try to explain both in one sentence.
+
+- The between-rounds reset is deferred by one tick — the restart flags it, and the
+  actual move happens on the next network step. This one doesn't have a short answer:
+  it needs the idea that physics and networked movement have to happen inside the
+  simulation step, not whenever an outside caller feels like it. If a marker asks
+  why it isn't done immediately, keep it to "physics changes have to land on the
+  game's own clock" and only go further if they push.
+
+- Related and worth knowing before someone spots it: the reset moves the marble with
+  the networking layer's teleport call, not by setting its position directly. Reason
+  is the same — setting the transform behind the network layer's back means clients
+  see it slide across the arena rather than appear at the new spot.
+
+- Nuance to check on the actual build before the Q&A: the pre-round lock freezes
+  sideways movement and rolling, but not vertical movement — gravity still applies
+  during the countdown. Meanwhile the fall check only runs once the round is in
+  progress. So in principle a marble sat over a gap could drop during the countdown
+  and only be registered as out the instant the round starts. May never happen with
+  the current spawn zones, but confirm it rather than being surprised by it.
+
+**Next run:** Area 8 — AI movement.
