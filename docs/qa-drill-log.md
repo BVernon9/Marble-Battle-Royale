@@ -158,3 +158,45 @@ spacing check.
   improvising a reason they're still there.
 
 **Next run:** Area 6 — round flow and win condition (GameManager).
+
+
+---
+
+## 2026-08-25 — Area 6: Round flow and win condition (GameManager)
+
+Questions covered: what the game manager does; why an elimination triggers a
+fresh recount of survivors instead of subtracting one; what the countdown state
+buys you that starting immediately wouldn't.
+
+**Didn't reduce to a clean one-liner — worth practising separately:**
+
+- The round almost never actually sits in the "waiting" state. Both the restart
+  path and the cancel-countdown path end by re-spawning any queued players and
+  immediately calling start-countdown again, so waiting is a transient pass-through
+  unless there are fewer than two marbles present. That matters because the HUD
+  has a whole waiting-state message that a marker will basically never see on
+  screen. This one doesn't have a short answer — it needs "the host restarts the
+  loop straight away" said first, or it sounds like a bug.
+
+- Honest gap to own rather than defend: there is a networked winning-player-number
+  field that gets reset to -1 in three different places and is never once assigned
+  a real value. The winner shown on screen comes from the winner's *name*, which is
+  set properly. The number is leftover scaffolding from an earlier version. If a
+  marker spots it, say that plainly — don't improvise a purpose for it.
+
+- Related stale string: the waiting-state HUD text reads "Press C to Start", but
+  there is no key handler for C anywhere; the round starts on its own once the
+  scene and marbles are ready. Same class of thing as the stale spawn-zone TODOs
+  from Area 5 — say "leftover from manual testing", don't defend it.
+
+- Minor, be ready for it: the rematch button is host-only in two independent ways
+  — the button is hidden on non-hosts, *and* the restart method refuses to run
+  without state authority. Defensible belt-and-braces (the UI guard is cosmetic,
+  the authority guard is the real one), but if asked "why twice?" don't invent a
+  principle.
+
+- Doc drift noticed while reading: the roadmap still has "show the winner's name"
+  as an open item, but it's implemented and displayed. Worth ticking off before
+  submission so the roadmap doesn't undersell the build.
+
+**Next run:** Area 7 — elimination, respawn and the pre-round lock.
