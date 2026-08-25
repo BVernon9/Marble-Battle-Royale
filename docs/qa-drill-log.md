@@ -64,3 +64,29 @@ after backing out of the server browser.
   Chicken-and-egg — sayable in two sentences but easy to fumble under pressure.
 
 **Next run:** Area 3 — lobby roster and networked player data.
+
+---
+
+## 2026-08-25 — Area 3: Lobby roster and networked player data
+
+Questions covered: what the lobby list shows and where the data comes from; why
+each player owns a separate networked object rather than the host holding one
+list; what breaks if that object doesn't survive the scene load into gameplay.
+
+**Didn't reduce to a clean one-liner — worth practising separately:**
+
+- Why the lobby panel reads the host's *name* off the player objects instead of
+  off the session properties. The honest reason is a timing gap: for the host's
+  own peer, properties set when the room is created only read back after a
+  round trip to the server, so asking for them straight away can come back
+  empty. Reusing the roster lookup avoids that. This one doesn't have a short
+  answer — it needs "there's a moment where the host can't see its own room
+  settings yet" said first, or the rest sounds arbitrary.
+
+- The roster UI doesn't listen for changes; it rebuilds the whole list from
+  scratch twice a second. Fine at lobby scale and simple to reason about, but
+  be ready to say plainly that it's a deliberate prototype-level shortcut
+  rather than the efficient design — markers may well ask why it isn't
+  event-driven. Practise owning it as a trade-off, not defending it.
+
+**Next run:** Area 4 — authoritative match settings (AI count, max players).
