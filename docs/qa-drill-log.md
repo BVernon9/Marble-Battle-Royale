@@ -124,3 +124,37 @@ browser showing a stale AI count, and why that failed silently.
   principle — say it guards two different situations.
 
 **Next run:** Area 5 — spawning (spawn areas and placement).
+
+---
+
+## 2026-08-25 — Area 5: Spawning (spawn areas and placement)
+
+Questions covered: how a spawn position gets chosen; why hand-placed zones
+instead of a fixed list of start points; what breaks without the minimum
+spacing check.
+
+**Didn't reduce to a clean one-liner — worth practising separately:**
+
+- The spacing check measures distance on the flat only — it ignores height
+  entirely. On a stacked, multi-level arena that means two marbles on
+  different platforms, one directly above the other, count as "too close"
+  and a perfectly good spot gets rejected. Not wrong, just conservative,
+  but explaining *why* it's conservative needs the marker to picture the
+  arena first. If asked, keep it to "it treats the arena as flat, which
+  is stricter than it needs to be" and only go into levels if they push.
+
+- Where the respawn point lives is a genuine two-parter. Each marble
+  remembers its own respawn spot, and that spot is re-rolled for everybody
+  between rounds so a rematch isn't a replay of the same opening. But the
+  remembered position isn't shared network state — only the host holds it,
+  because only the host ever decides to move a marble, and the move itself
+  is what replicates. Sayable, but it needs "the host is the one running
+  the round" established first or it sounds like an oversight.
+
+- Small honest gap to own rather than defend: the zone code still carries
+  a couple of leftover TODO notes about deriving its size from the
+  object's scale. It already does that correctly — the notes are stale,
+  not outstanding work. If a marker spots them, say so plainly instead of
+  improvising a reason they're still there.
+
+**Next run:** Area 6 — round flow and win condition (GameManager).
