@@ -90,3 +90,37 @@ list; what breaks if that object doesn't survive the scene load into gameplay.
   event-driven. Practise owning it as a trade-off, not defending it.
 
 **Next run:** Area 4 — authoritative match settings (AI count, max players).
+
+---
+
+## 2026-08-25 — Area 4: Authoritative match settings (AI count, max players)
+
+Questions covered: what the match settings are and who can change them; why AI
+count is shared networked state rather than a host-local number; the server
+browser showing a stale AI count, and why that failed silently.
+
+**Didn't reduce to a clean one-liner — worth practising separately:**
+
+- Why the host is recorded as an explicit field on the settings object instead
+  of just asking Fusion who has authority over it. This one doesn't have a
+  short answer — the object is spawned without input authority, so every peer
+  (including the host) reads the authority as "nobody". Saying that plainly
+  needs a sentence about how Fusion distinguishes *who owns the data* from
+  *who is allowed to drive it*, which a marker won't have. If asked, keep it
+  to: "the obvious way to ask reports nobody, so I record it deliberately at
+  spawn time" — and only go deeper if they push.
+
+- Honest gap to own, not defend: max players exists as networked state and has
+  a setter with sensible limits, but nothing reads it. Actual room capacity is
+  fixed when the room is created, from a fallback on the session manager (the
+  chicken-and-egg noted in Area 2), and there is no lobby UI for it. If a
+  marker asks "so can the host change the room size?", the answer is no, not
+  yet — the plumbing is there, the control isn't. Practise saying that in one
+  sentence without sounding apologetic.
+
+- Minor, but be ready: the AI count is clamped both when written and again
+  when read. Defensible (the read path also covers the fallback when the
+  settings object is missing), but if asked "why twice?" don't invent a
+  principle — say it guards two different situations.
+
+**Next run:** Area 5 — spawning (spawn areas and placement).
