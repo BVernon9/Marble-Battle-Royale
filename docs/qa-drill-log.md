@@ -328,3 +328,56 @@ knocked-out player would be staring at with no spectator mode.
   calling it unfinished.
 
 **Next run:** Area 10 — local settings and persistence (name, colour).
+
+---
+
+## 2026-08-26 — Area 10: Local settings and persistence (name, colour)
+
+Questions covered: what happens to a player's name and colour choice; why colour is
+stored as a number rather than an actual colour; what a match would look like with no
+settings layer at all.
+
+**Didn't reduce to a clean one-liner — worth practising separately:**
+
+- The name reaches your gameplay marble by *two* independent routes, and "why twice?"
+  is an obvious follow-up. When the round scene loads, the host copies your name off
+  your lobby object as it creates your marble; separately, your own machine sends the
+  name again by message once the marble appears. The second route exists because a
+  marble can be created for someone who has no lobby object to copy from. Defensible,
+  but say the reason rather than the mechanism — "one path covers people who came
+  through the lobby, the other covers people who didn't."
+
+- Related quirk sitting inside that second route, be ready for it: the message
+  deliberately ignores the name "Player", so it can't overwrite a good label with the
+  default. Sensible in intent, but it has a silly consequence — if you genuinely call
+  yourself "Player", your marble ends up labelled "Player 1", "Player 2" and so on
+  instead. Own it as a side effect, don't invent a rule for it.
+
+- The good half of the colour story is worth leading with, because the fragile half
+  only makes sense after it. The palette lives in one place — on the marble prefab —
+  and the lobby roster reads that same list to draw its colour swatches, so the
+  preview can't drift from the real thing. What *isn't* enforced is the dropdown: its
+  list of colour names is typed into the menu scene by hand and has to match the
+  palette's order. Nothing checks that. Say the single-source-of-truth part first or
+  the second part sounds like the whole design.
+
+- Split clamping, and this one is genuinely principled rather than belt-and-braces
+  (unlike the double-clamp in Area 4): the settings object only refuses negative
+  numbers, because it deliberately doesn't know how many colours exist; the marble
+  does the real bounds check, because the marble owns the list. If asked "why not
+  clamp properly in one place?", that's the answer in one sentence.
+
+- Honest gap to own rather than defend, and it's the fourth of this shape (see
+  Areas 4, 6 and 9): the settings object saves, loads and clamps three volume levels
+  — master, music and effects — and nothing anywhere reads them. There is no volume
+  UI in the settings menu and no audio in the project at all. Pure scaffolding. One
+  sentence, no apology.
+
+- Nuance if a marker asks "can I change my name once I'm in a room?": no. Your
+  choices are read once, at the moment your lobby object or marble is created, and
+  there's no path that re-sends them. In practice the settings screen is reached from
+  the main menu, so it rarely bites — but don't claim it updates live.
+
+**Rotation note:** this completes one full pass of all ten areas.
+
+**Next run:** back to Area 1 — marble movement and networked input.
