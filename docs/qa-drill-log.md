@@ -237,3 +237,48 @@ is switched off rather than deleted; why only the host decides an elimination.
   the current spawn zones, but confirm it rather than being surprised by it.
 
 **Next run:** Area 8 — AI movement.
+
+---
+
+## 2026-08-26 — Area 8: AI movement
+
+Questions covered: what the AI marbles do; why they're pushed around with physics
+forces instead of pathfinding; the edge-avoidance bug where AI kept rolling off
+the arena and how it was found.
+
+**Didn't reduce to a clean one-liner — worth practising separately:**
+
+- The old max-speed bug is genuinely two ideas stacked, and it's the strongest
+  story here, so it's worth getting fluent. The speed cap used to refuse *all*
+  force once the marble was at top speed. Edge avoidance works by pushing in the
+  opposite direction — which is exactly the moment the marble is at top speed
+  charging at a target. So the one situation the safety check existed for was
+  the one situation it couldn't act in. Fix was to only refuse force that would
+  make you *faster*, using the direction of travel. Practise as: "the brake
+  couldn't be applied because the car was going too fast."
+
+- The edge probe doesn't filter what it hits — it just asks "is there anything
+  solid below the spot ahead of me?" So another marble sitting over a gap counts
+  as ground, and the AI will happily drive into thin air behind it. Not observed
+  in play, and only realistically possible in the moment two marbles overlap a
+  ledge, but don't claim the check is more careful than it is. This one doesn't
+  have a short answer — it needs "the check is a single downward ray, not a
+  ground-layer test" said first.
+
+- Behaviour priority order is easy to fumble under pressure: edge avoidance wins
+  over everything; then chase, unless stuck; then wander. Say it as three rules
+  in that order and stop — don't try to narrate the code path.
+
+- Small honest gap to own rather than defend: each AI rescans every marble in the
+  scene, every network tick, to find its nearest target. With at most four AI and
+  a handful of players that's nothing, but it is a prototype-level shortcut, not
+  the design you'd ship. Same class as the lobby roster rebuild in Area 3 — own
+  it as a trade-off.
+
+- Related, minor, be ready for it: the "stuck" timer only accumulates on ticks
+  where a target exists, because the stuck check is only consulted on the chase
+  branch. A lone AI wandering can't register as stuck. Harmless in practice
+  (wandering already re-rolls direction on a timer), but don't invent a reason
+  for it if asked — it's a consequence of where the check sits.
+
+**Next run:** Area 9 — camera follow and spectating.
