@@ -282,3 +282,49 @@ the arena and how it was found.
   for it if asked — it's a consequence of where the check sits.
 
 **Next run:** Area 9 — camera follow and spectating.
+
+---
+
+## 2026-08-26 — Area 9: Camera follow and spectating
+
+Questions covered: what happens to your view when you're knocked out mid-round;
+why the camera picks its own target locally instead of the host deciding; what a
+knocked-out player would be staring at with no spectator mode.
+
+**Didn't reduce to a clean one-liner — worth practising separately:**
+
+- The two ways into spectating aren't symmetrical, and that's the thing most
+  likely to sound like an inconsistency. An eliminated player has to press a key
+  to start spectating; a player who joins mid-round is put into it automatically.
+  The reason is that being knocked out deserves a beat to register before the
+  view jumps away, whereas a late joiner has nothing to look at in the first
+  place. Say the reason, not just the difference — "one needs a moment, the other
+  needs a picture" — or it reads as two code paths that drifted apart.
+
+- Honest gap to own rather than defend: if you're spectating and the last other
+  marble gets eliminated before the round formally ends, the camera is handed
+  nothing and simply stops where it is. Short window, and the round ends right
+  after, but it's a real hole. Own it in one sentence; don't claim it falls back
+  to anything.
+
+- Dead code a marker could spot in the HUD: there's a method for a
+  "waiting to spawn" panel that works out whether it should show and then does
+  nothing with the answer — no panel is wired to it, and nothing ever calls the
+  method. The late-joiner case is actually covered by the spectator view instead.
+  Same class as the stale strings in Areas 5 and 6: say "leftover, superseded",
+  don't improvise a purpose.
+
+- Prototype-level shortcut, third time it's come up (see Areas 3 and 8): the
+  spectator rescans every marble in the scene to build its list of who's still
+  alive, and polls every frame rather than reacting to eliminations. Fine at this
+  scale. Worth having one stock sentence that covers all three instances, since a
+  marker who notices it once may well ask if it's everywhere — the honest answer
+  is yes, deliberately, at this scale.
+
+- Small one, be ready: the camera itself has no smoothing and doesn't rotate with
+  the marble — it's a fixed offset that snaps to position each frame. Deliberate
+  (a rolling ball has no meaningful "forward", so a rotating camera would be
+  nauseating), but if asked about camera feel, say that's the reason rather than
+  calling it unfinished.
+
+**Next run:** Area 10 — local settings and persistence (name, colour).
