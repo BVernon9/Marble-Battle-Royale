@@ -536,6 +536,13 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         SpawnPlayerMarble(runner, player);
+
+        // A rejoin can bring the marble count back up to the minimum
+        // while sitting in Waiting (see CancelCountdown()), and nothing
+        // else re-attempts the countdown once that happens.
+        // StartCountdown() re-validates state/count itself, so this is
+        // a harmless no-op if the minimum still isn't met.
+        gameManager.StartCountdown();
     }
 
     public void OnPlayerLeft(

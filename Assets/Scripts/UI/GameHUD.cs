@@ -181,7 +181,7 @@ public class GameHUD : MonoBehaviour
         {
             case GameState.Waiting:
                 timeText.text = IsHost()
-                    ? "Press C to Start"
+                    ? "Waiting for players"
                     : "Waiting for host";
                 break;
 

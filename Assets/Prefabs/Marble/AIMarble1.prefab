@@ -230,7 +230,7 @@ MonoBehaviour:
   moveForce: 8
   maxSpeed: 6
   stoppingDistance: 1.5
-  edgeLookAheadDistance: 5
+  edgeLookAheadDistance: 7
   edgeProbeHeight: 0.5
   edgeProbeDepth: 2
   stuckVelocityThreshold: 0.5

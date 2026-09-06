@@ -145,6 +145,16 @@ public class GameManager : NetworkBehaviour
 
     public void StartCountdown()
     {
+        StartCountdown(null);
+    }
+
+    // excludedMarble: a marble whose Despawn() call is still in flight
+    // this frame (see CancelCountdown). Unity defers actual GameObject
+    // destruction to end-of-frame, so FindObjectsByType can still
+    // return it here even though it is no longer a real participant -
+    // it must not be counted or reactivated.
+    private void StartCountdown(MarbleRoundState excludedMarble)
+    {
         if (!CanModifyState())
         {
             return;
@@ -157,8 +167,9 @@ public class GameManager : NetworkBehaviour
         }
 
         MarbleRoundState[] marbles = FindAllMarbles();
+        int eligibleCount = CountMarblesExcluding(excludedMarble);
 
-        if (marbles.Length < 2)
+        if (eligibleCount < 2)
         {
             Debug.LogWarning(
                 "Cannot start round: " +
@@ -171,11 +182,16 @@ public class GameManager : NetworkBehaviour
         WinningPlayerNumber = -1;
         RoundElapsedTime = 0f;
         CountdownTimeRemaining = countdownSeconds;
-        PlayersRemaining = marbles.Length;
+        PlayersRemaining = eligibleCount;
         WinningPlayerLabel = default;
 
         foreach (MarbleRoundState marble in marbles)
         {
+            if (marble == excludedMarble)
+            {
+                continue;
+            }
+
             marble.ActivateForRound();
         }
 
@@ -233,7 +249,7 @@ public class GameManager : NetworkBehaviour
         StartCountdown();
     }
 
-    private void CancelCountdown()
+    private void CancelCountdown(MarbleRoundState leavingMarble)
     {
         MarbleRoundState[] marbles = FindAllMarbles();
 
@@ -248,7 +264,7 @@ public class GameManager : NetworkBehaviour
         SetState(GameState.Waiting);
 
         NetworkSessionManager.Instance?.SpawnPendingPlayers();
-        StartCountdown();
+        StartCountdown(leavingMarble);
     }
 
     #endregion
@@ -287,7 +303,7 @@ public class GameManager : NetworkBehaviour
 
                 if (remainingMarbles < 2)
                 {
-                    CancelCountdown();
+                    CancelCountdown(leavingMarble);
                 }
                 else
                 {

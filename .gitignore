@@ -106,4 +106,8 @@ InitTestScene*.unity*
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
 
+#claude bs
 .claude/settings.local.json
+
+#PHOTON APP ID
+Assets/_Local/Resources/PhotonAppIdLocal.txt
