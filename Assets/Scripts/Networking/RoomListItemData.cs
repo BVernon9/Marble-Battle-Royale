@@ -49,10 +49,11 @@ public sealed class RoomListItemData
     // the "'s Room" label shown to players, derived from the host's
     // raw display name (HostName), not the technical session name.
     //
-    // HostName is remote, player-supplied data and is stored raw.
-    // Callers must pass it through
+    // HostName is remote, player-supplied data and is stored raw, as is
+    // the display name LobbyPanelController passes in from the
+    // networked roster. Either way, pass the name through
     // DisplayNameSanitiser.ToSafeDisplayName() before formatting it for
-    // a TMP_Text, or the name is parsed as rich-text markup - see
+    // a TMP_Text, or it is parsed as rich-text markup - see
     // RoomRowView.Bind. RoomName is row identity and matchmaking input
     // only, and is never rendered.
     public static string FormatRoomName(string hostName) =>

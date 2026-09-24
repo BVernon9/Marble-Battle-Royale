@@ -18,10 +18,16 @@ using System.Text;
 // which is more machinery than this display path warrants.
 public static class DisplayNameSanitiser
 {
-    // Matches the NetworkString<_16> cap on the in-room roster path
-    // (LobbyPlayerState.DisplayName), so the same player shows the same
-    // name in the server browser and in the lobby. Session-property
-    // strings carry no cap of their own.
+    // Chosen to line up with the NetworkString<_16> on the in-room
+    // roster path (LobbyPlayerState.DisplayName), so the same player
+    // shows the same name in the server browser and in the lobby.
+    // Session-property strings carry no cap of their own.
+    //
+    // This counts UTF-16 code units. Whether Fusion measures
+    // NetworkString<_16> the same way, or in bytes, is worth confirming
+    // against the current Fusion 2 docs - if it is bytes, a name using
+    // multi-byte characters can still truncate differently over the
+    // wire, which is a cosmetic mismatch rather than a safety one.
     public const int MaxDisplayNameLength = 16;
 
     // The fallback used everywhere a name is missing or unusable -
