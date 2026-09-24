@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+
 // Turns a player-supplied name into something safe to assign to a
 // TMP_Text. Display names reach the UI from three sources the local
 // client does not control - PlayerPrefs (player-editable on disk),
@@ -8,6 +11,11 @@
 // This lives in the UI layer deliberately: rendering is the only point
 // that holds against a hostile peer, because a cap applied where the
 // name is authored (SettingsManager) only binds a well-behaved client.
+//
+// Known residual: a run of combining marks over a single base character
+// still renders as a vertical smear. The 16-unit cap bounds how far it
+// can reach, and handling it properly needs grapheme-cluster splitting,
+// which is more machinery than this display path warrants.
 public static class DisplayNameSanitiser
 {
     // Matches the NetworkString<_16> cap on the in-room roster path
@@ -30,29 +38,46 @@ public static class DisplayNameSanitiser
 
         string trimmedName = untrustedName.Trim();
 
-        System.Text.StringBuilder safeName =
-            new System.Text.StringBuilder(MaxDisplayNameLength);
+        StringBuilder safeName =
+            new StringBuilder(MaxDisplayNameLength);
 
-        foreach (char character in trimmedName)
+        for (int index = 0; index < trimmedName.Length; index++)
         {
-            if (safeName.Length >= MaxDisplayNameLength)
+            // A code point outside the Basic Multilingual Plane (an
+            // emoji, say) is two chars, and both halves have to be kept
+            // or dropped together.
+            bool isSurrogatePair =
+                char.IsHighSurrogate(trimmedName[index]) &&
+                index + 1 < trimmedName.Length &&
+                char.IsLowSurrogate(trimmedName[index + 1]);
+
+            if (ShouldStrip(trimmedName, index))
+            {
+                if (isSurrogatePair)
+                {
+                    index++;
+                }
+
+                continue;
+            }
+
+            int characterWidth = isSurrogatePair ? 2 : 1;
+
+            // Truncating mid-pair would leave an unpaired surrogate,
+            // which is not well-formed UTF-16 and renders as tofu, so
+            // the whole code point has to fit or the name stops here.
+            if (safeName.Length + characterWidth > MaxDisplayNameLength)
             {
                 break;
             }
 
-            // '<' and '>' open and close every TMP rich-text tag, so
-            // dropping them neutralises the markup without relying on
-            // <noparse>, which the payload can close itself. Control
-            // characters (newline, tab) survive markup neutralisation
-            // but still break row layout, so they go too.
-            if (character == '<' ||
-                character == '>' ||
-                char.IsControl(character))
-            {
-                continue;
-            }
+            safeName.Append(trimmedName[index]);
 
-            safeName.Append(character);
+            if (isSurrogatePair)
+            {
+                safeName.Append(trimmedName[index + 1]);
+                index++;
+            }
         }
 
         // A name made up entirely of stripped characters would
@@ -60,5 +85,47 @@ public static class DisplayNameSanitiser
         return safeName.Length > 0
             ? safeName.ToString()
             : FallbackDisplayName;
+    }
+
+    private static bool ShouldStrip(string name, int index)
+    {
+        char character = name[index];
+
+        // '<' and '>' open and close every TMP rich-text tag, so
+        // dropping them neutralises the markup without relying on
+        // <noparse>, which the payload can close itself.
+        if (character == '<' || character == '>')
+        {
+            return true;
+        }
+
+        // TMP_Text.parseCtrlCharacters, on by default, turns the literal
+        // two-character sequences "\n" and "\t" into a real line break
+        // or tab at render time - neither the backslash nor the letter
+        // after it is a control character, so stripping control code
+        // points alone would not catch this. Confirm the current
+        // TextMeshPro docs before relying on that property instead of
+        // this; the behaviour is TMP-version dependent.
+        if (character == '\\')
+        {
+            return true;
+        }
+
+        // Reads the whole code point, so a supplementary-plane
+        // character is categorised as itself rather than as two
+        // surrogate halves.
+        UnicodeCategory category =
+            CharUnicodeInfo.GetUnicodeCategory(name, index);
+
+        // Control: an embedded newline or tab breaks row layout even
+        // once markup is neutralised.
+        // Format: the invisible bidi overrides (U+202E and friends) and
+        // tag characters, which reorder or hide a name on screen
+        // without using any of the characters above.
+        // Surrogate: only reported here for an unpaired half, which is
+        // already-malformed input.
+        return category == UnicodeCategory.Control ||
+            category == UnicodeCategory.Format ||
+            category == UnicodeCategory.Surrogate;
     }
 }
