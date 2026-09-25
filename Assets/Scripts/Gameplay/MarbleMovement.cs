@@ -122,8 +122,8 @@ public class MarbleMovement : NetworkBehaviour
     // the vector, but that runs on the sending client, so a modified client
     // can put any float pair on the wire. Bounding the magnitude here is what
     // caps a single tick's force at moveForce: the maxSpeed check above only
-    // gates entry to this method once the marble is already at the cap, so on
-    // its own it does nothing about one oversized tick.
+    // gates whether force is applied once the marble is already at the cap, so
+    // on its own it does nothing about one oversized tick.
     // This mirrors what AIMovement.MoveInDirection already does for the AI
     // path, which rejects a near-zero vector and normalises before applying
     // force.
