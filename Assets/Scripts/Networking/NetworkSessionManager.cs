@@ -763,6 +763,9 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
+        // Removed first so a second run of the scene-ready coroutine
+        // can't double-subscribe; -= is a no-op if not yet subscribed.
+        gameManager.OnStateChanged -= HandleRoundStateChangedForSessionProperties;
         gameManager.OnStateChanged += HandleRoundStateChangedForSessionProperties;
         HandleRoundStateChangedForSessionProperties(gameManager.CurrentState);
     }
