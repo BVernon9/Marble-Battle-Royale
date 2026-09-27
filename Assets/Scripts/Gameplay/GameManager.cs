@@ -1,8 +1,11 @@
+using System;
 using Fusion;
 using UnityEngine;
 
 public class GameManager : NetworkBehaviour
 {
+    public event Action<GameState> OnStateChanged;
+
     #region Serialized Fields
 
     [Header("Round Settings")]
@@ -18,7 +21,7 @@ public class GameManager : NetworkBehaviour
 
     #region Networked Properties
 
-    [Networked]
+    [Networked, OnChangedRender(nameof(OnStateRender))]
     public GameState CurrentState { get; private set; }
 
     [Networked]
@@ -37,6 +40,11 @@ public class GameManager : NetworkBehaviour
     public NetworkString<_16> WinningPlayerLabel { get; private set; }
 
     #endregion
+
+    private void OnStateRender()
+    {
+        OnStateChanged?.Invoke(CurrentState);
+    }
 
     #region Public Properties
 

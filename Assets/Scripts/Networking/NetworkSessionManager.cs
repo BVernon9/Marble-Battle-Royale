@@ -453,6 +453,17 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     private void ResetSessionState()
     {
+        if (spawnedGameManager != null)
+        {
+            GameManager gameManager =
+                spawnedGameManager.GetComponent<GameManager>();
+
+            if (gameManager != null)
+            {
+                gameManager.OnStateChanged -= HandleRoundStateChangedForSessionProperties;
+            }
+        }
+
         spawnedGameManager = null;
         pendingPlayers.Clear();
         availableRooms.Clear();
@@ -730,6 +741,53 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         );
     }
 
+    // Keeps the advertised MatchState in step with the round, so a
+    // room that has gone back to Waiting between rounds stops showing
+    // as IN PROGRESS in the server browser. Called once the opening
+    // StartCountdown() has run, and pushes the current state
+    // explicitly for the same reason SpawnMatchSettingsIfNeeded()
+    // does: OnChangedRender fires at the render step, so the event
+    // alone can't be relied on to report the state as of right now.
+    private void SubscribeToRoundStateForSessionProperties()
+    {
+        if (spawnedGameManager == null)
+        {
+            return;
+        }
+
+        GameManager gameManager =
+            spawnedGameManager.GetComponent<GameManager>();
+
+        if (gameManager == null)
+        {
+            return;
+        }
+
+        gameManager.OnStateChanged += HandleRoundStateChangedForSessionProperties;
+        HandleRoundStateChangedForSessionProperties(gameManager.CurrentState);
+    }
+
+    private void HandleRoundStateChangedForSessionProperties(GameState newState)
+    {
+        if (runner == null || runner.SessionInfo == null)
+        {
+            return;
+        }
+
+        // Matches OnPlayerJoined(): only Waiting spawns a late joiner
+        // straight in; every other state queues them until the next
+        // round, which is what "InProgress" tells the browser.
+        string matchState =
+            newState == GameState.Waiting ? "Waiting" : "InProgress";
+
+        runner.SessionInfo.UpdateCustomProperties(
+            new Dictionary<string, SessionProperty>
+            {
+                { "MatchState", matchState }
+            }
+        );
+    }
+
     #endregion
 
     #region Player Spawning
@@ -959,6 +1017,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         SpawnPendingPlayers();
         SpawnAIMarbles(runner);
         GameManager.Instance?.StartCountdown();
+        SubscribeToRoundStateForSessionProperties();
     }
 
     #endregion
