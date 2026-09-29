@@ -22,6 +22,10 @@ public class LobbyRoomSettingsController : MonoBehaviour
         if (waitCoroutine != null)
             StopCoroutine(waitCoroutine);
 
+        // Named handlers so they can be removed; safe even if the coroutine never reached AddListener.
+        aiCountIncreaseButton.onClick.RemoveListener(HandleIncreaseClicked);
+        aiCountDecreaseButton.onClick.RemoveListener(HandleDecreaseClicked);
+
         if (MatchSettingsState.Instance != null)
             MatchSettingsState.Instance.OnAiCountChanged -= HandleAiCountChanged;
     }
@@ -37,14 +41,30 @@ public class LobbyRoomSettingsController : MonoBehaviour
 
         if (isHost)
         {
-            aiCountIncreaseButton.onClick.AddListener(() =>
-                MatchSettingsState.Instance.SetAiCount(MatchSettingsState.Instance.AiCount + 1));
-            aiCountDecreaseButton.onClick.AddListener(() =>
-                MatchSettingsState.Instance.SetAiCount(MatchSettingsState.Instance.AiCount - 1));
+            aiCountIncreaseButton.onClick.AddListener(HandleIncreaseClicked);
+            aiCountDecreaseButton.onClick.AddListener(HandleDecreaseClicked);
         }
 
         MatchSettingsState.Instance.OnAiCountChanged += HandleAiCountChanged;
         HandleAiCountChanged(MatchSettingsState.Instance.AiCount);
+    }
+
+    private void HandleIncreaseClicked()
+    {
+        MatchSettingsState settings = MatchSettingsState.Instance;
+        if (settings == null)
+            return;
+
+        settings.SetAiCount(settings.AiCount + 1);
+    }
+
+    private void HandleDecreaseClicked()
+    {
+        MatchSettingsState settings = MatchSettingsState.Instance;
+        if (settings == null)
+            return;
+
+        settings.SetAiCount(settings.AiCount - 1);
     }
 
     private void HandleAiCountChanged(int newValue)
