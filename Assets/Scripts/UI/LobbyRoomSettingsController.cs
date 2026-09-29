@@ -23,8 +23,11 @@ public class LobbyRoomSettingsController : MonoBehaviour
             StopCoroutine(waitCoroutine);
 
         // Named handlers so they can be removed; safe even if the coroutine never reached AddListener.
-        aiCountIncreaseButton.onClick.RemoveListener(HandleIncreaseClicked);
-        aiCountDecreaseButton.onClick.RemoveListener(HandleDecreaseClicked);
+        if (aiCountIncreaseButton != null)
+            aiCountIncreaseButton.onClick.RemoveListener(HandleIncreaseClicked);
+
+        if (aiCountDecreaseButton != null)
+            aiCountDecreaseButton.onClick.RemoveListener(HandleDecreaseClicked);
 
         if (MatchSettingsState.Instance != null)
             MatchSettingsState.Instance.OnAiCountChanged -= HandleAiCountChanged;
