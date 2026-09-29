@@ -270,6 +270,10 @@ public class MarbleRoundState : NetworkBehaviour
 
         if (gameManager == null)
         {
+            Debug.LogWarning(
+                "Marble eliminated with no GameManager present; " +
+                "the elimination was not counted."
+            );
             return;
         }
 
