@@ -255,6 +255,11 @@ public class GameManager : NetworkBehaviour
 
         foreach (MarbleRoundState marble in marbles)
         {
+            if (marble == leavingMarble)
+            {
+                continue;
+            }
+
             marble.ReturnToWaiting();
         }
 
