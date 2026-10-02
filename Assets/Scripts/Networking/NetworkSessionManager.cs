@@ -739,6 +739,15 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         PlayerRef player
     )
     {
+        if (playerPrefab == null)
+        {
+            Debug.LogError(
+                "Cannot spawn player marble: " +
+                "playerPrefab is not assigned."
+            );
+            return;
+        }
+
         Vector3 spawnPosition =
             SpawnManager.Instance.GetRandomSpawnPosition();
 
@@ -891,6 +900,15 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
         if (!HasSpawnManager())
         {
+            return;
+        }
+
+        if (aiPrefab == null)
+        {
+            Debug.LogError(
+                "Cannot spawn AI marbles: " +
+                "aiPrefab is not assigned."
+            );
             return;
         }
 
