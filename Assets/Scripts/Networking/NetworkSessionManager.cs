@@ -301,6 +301,18 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return false;
         }
 
+        // Only the host may update session properties and drive the
+        // networked scene load. Checked here rather than trusting the
+        // UI caller, and before matchStarting latches so a client that
+        // reaches this path is not left permanently blocked.
+        if (!runner.IsServer)
+        {
+            Debug.LogWarning(
+                "Cannot start match: only the host can start the match."
+            );
+            return false;
+        }
+
         int totalParticipants = lobbyPlayerObjects.Count + MatchAiCount;
 
         if (totalParticipants < MinimumMatchParticipants)
