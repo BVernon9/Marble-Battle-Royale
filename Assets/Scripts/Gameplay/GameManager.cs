@@ -1,6 +1,11 @@
 using Fusion;
 using UnityEngine;
 
+// Fusion 2 orders FixedUpdateNetwork by Unity script execution order
+// ([OrderAfter] was removed in Fusion 2). Running after the default
+// order (0) means every MarbleRoundState fall check for a tick has
+// finished before GameManager evaluates the round that same tick.
+[DefaultExecutionOrder(100)]
 public class GameManager : NetworkBehaviour
 {
     #region Serialized Fields
@@ -44,6 +49,17 @@ public class GameManager : NetworkBehaviour
 
     #endregion
 
+    #region Local State
+
+    // Set by PlayerEliminated() and consumed in FixedUpdateNetwork.
+    // Deferring the round check means every marble's own fall check
+    // has run before the round is decided, so two marbles falling in
+    // the same tick are both eliminated instead of the winner depending
+    // on which marble Fusion happened to update first.
+    private bool roundEvaluationRequested;
+
+    #endregion
+
     #region Unity and Fusion Lifecycle
 
     private void Awake()
@@ -69,6 +85,7 @@ public class GameManager : NetworkBehaviour
         }
 
         UpdateCountdown();
+        EvaluateRequestedRoundEnd();
         UpdateRoundTimer();
     }
 
@@ -277,6 +294,23 @@ public class GameManager : NetworkBehaviour
         {
             return;
         }
+
+        if (CurrentState != GameState.InProgress)
+        {
+            return;
+        }
+
+        roundEvaluationRequested = true;
+    }
+
+    private void EvaluateRequestedRoundEnd()
+    {
+        if (!roundEvaluationRequested)
+        {
+            return;
+        }
+
+        roundEvaluationRequested = false;
 
         if (CurrentState != GameState.InProgress)
         {
