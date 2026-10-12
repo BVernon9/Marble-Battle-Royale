@@ -44,6 +44,8 @@ public class AIMovement : NetworkBehaviour
     private MarbleRoundState currentTarget;
     private float retargetTimer;
 
+    private const float MinRetargetInterval = 0.1f;
+
     #endregion
 
     #region Unity and Fusion Lifecycle
@@ -168,7 +170,8 @@ public class AIMovement : NetworkBehaviour
         if (retargetTimer <= 0f || (hadTarget && targetLost))
         {
             currentTarget = FindNearestActiveMarble();
-            retargetTimer = retargetInterval;
+            // Clamped so a zero/negative inspector value can't bring back a per-tick scan.
+            retargetTimer = Mathf.Max(MinRetargetInterval, retargetInterval);
         }
 
         return currentTarget;
