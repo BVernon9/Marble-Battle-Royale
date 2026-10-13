@@ -182,6 +182,7 @@ public class SpectatorController : MonoBehaviour
         Reason = SpectatorReason.None;
         CurrentTarget = null;
         currentTargetIndex = -1;
+        nextTargetSearchTime = 0f;
         activeTargets.Clear();
 
         if (localMarble != null)
