@@ -5,6 +5,10 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(CameraFollow))]
 public class SpectatorController : MonoBehaviour
 {
+    // Scene-wide searches (FindObjectsByType) are retried at most this often
+    // while they keep coming back empty, instead of every frame.
+    private const float SearchRetryIntervalSeconds = 0.25f;
+
     #region Public Properties
 
     public enum SpectatorMode
@@ -44,6 +48,8 @@ public class SpectatorController : MonoBehaviour
     #region Local State
 
     private int currentTargetIndex = -1;
+    private float nextLocalMarbleSearchTime;
+    private float nextTargetSearchTime;
 
     #endregion
 
@@ -114,6 +120,13 @@ public class SpectatorController : MonoBehaviour
 
     private void FindLocalMarble()
     {
+        if (Time.time < nextLocalMarbleSearchTime)
+        {
+            return;
+        }
+
+        nextLocalMarbleSearchTime = Time.time + SearchRetryIntervalSeconds;
+
         MarbleRoundState[] marbles =
             FindObjectsByType<MarbleRoundState>(
                 FindObjectsSortMode.None
@@ -181,9 +194,15 @@ public class SpectatorController : MonoBehaviour
     {
         Reason = SpectatorReason.WaitingForSpawn;
 
-        if (Mode != SpectatorMode.Spectating)
+        if (Mode != SpectatorMode.Spectating &&
+            Time.time >= nextTargetSearchTime)
         {
             EnterSpectatorMode();
+
+            if (Mode != SpectatorMode.Spectating)
+            {
+                nextTargetSearchTime = Time.time + SearchRetryIntervalSeconds;
+            }
         }
 
         if (Mode == SpectatorMode.Spectating)
@@ -230,10 +249,16 @@ public class SpectatorController : MonoBehaviour
             return;
         }
 
+        if (Time.time < nextTargetSearchTime)
+        {
+            return;
+        }
+
         RefreshActiveTargets();
 
         if (activeTargets.Count == 0)
         {
+            nextTargetSearchTime = Time.time + SearchRetryIntervalSeconds;
             CurrentTarget = null;
             currentTargetIndex = -1;
             cameraFollow.SetTarget(null);
