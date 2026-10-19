@@ -39,13 +39,6 @@ public class LobbyPlayerListController : MonoBehaviour
 
     private void RefreshRoster()
     {
-        foreach (LobbyPlayerRowView row in spawnedRows)
-        {
-            Destroy(row.gameObject);
-        }
-
-        spawnedRows.Clear();
-
         LobbyPlayerState[] players =
             FindObjectsByType<LobbyPlayerState>(FindObjectsSortMode.None);
 
@@ -54,17 +47,34 @@ public class LobbyPlayerListController : MonoBehaviour
         Color[] marbleColours = GetMarbleColours();
         PlayerRef hostPlayer = GetHostPlayer();
 
-        foreach (LobbyPlayerState player in players)
+        // Rows are reused and re-bound rather than destroyed and
+        // re-instantiated every refresh, so an idle lobby costs no
+        // Instantiate/Destroy churn. Rows are only created or destroyed
+        // when the player count actually changes, and a destroyed row
+        // leaves spawnedRows in the same step, so the list always holds
+        // exactly the rows this controller still owns - even though
+        // Destroy() itself is deferred to the end of the frame.
+        while (spawnedRows.Count < players.Length)
         {
-            LobbyPlayerRowView row = Instantiate(rowPrefab, rowContainer);
+            spawnedRows.Add(Instantiate(rowPrefab, rowContainer));
+        }
 
-            row.Bind(
+        while (spawnedRows.Count > players.Length)
+        {
+            int lastIndex = spawnedRows.Count - 1;
+            Destroy(spawnedRows[lastIndex].gameObject);
+            spawnedRows.RemoveAt(lastIndex);
+        }
+
+        for (int index = 0; index < players.Length; index++)
+        {
+            LobbyPlayerState player = players[index];
+
+            spawnedRows[index].Bind(
                 player.DisplayName.ToString(),
                 ResolveMarbleColour(marbleColours, player.MarbleColourIndex),
                 player.Player == hostPlayer
             );
-
-            spawnedRows.Add(row);
         }
     }
 
