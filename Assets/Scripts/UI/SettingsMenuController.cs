@@ -64,16 +64,30 @@ public class SettingsMenuController : MonoBehaviour
 
     private void HandleDisplayNameChanged(string newName)
     {
-        SettingsManager.Instance.SetDisplayName(newName);
+        SettingsManager settingsManager = SettingsManager.Instance;
+
+        if (settingsManager == null)
+        {
+            return;
+        }
+
+        settingsManager.SetDisplayName(newName);
 
         displayNameInput.SetTextWithoutNotify(
-            SettingsManager.Instance.DisplayName
+            settingsManager.DisplayName
         );
     }
 
     private void HandleMarbleColourChanged(int colourIndex)
     {
-        SettingsManager.Instance.SetMarbleColourIndex(
+        SettingsManager settingsManager = SettingsManager.Instance;
+
+        if (settingsManager == null)
+        {
+            return;
+        }
+
+        settingsManager.SetMarbleColourIndex(
             colourIndex
         );
     }
