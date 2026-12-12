@@ -53,6 +53,7 @@ public class AIMovement : NetworkBehaviour
     {
         if (!CanMove())
         {
+            ResetRuntimeState();
             return;
         }
 
@@ -142,6 +143,15 @@ public class AIMovement : NetworkBehaviour
         }
 
         return stuckTimer >= stuckTimeThreshold;
+    }
+
+    // Runtime state is plain local fields (AI only ticks on the host), so it
+    // must be cleared whenever the AI is paused or a restart inherits it.
+    private void ResetRuntimeState()
+    {
+        stuckTimer = 0f;
+        randomDirection = Vector3.zero;
+        randomDirectionTimer = 0f;
     }
 
     #endregion
