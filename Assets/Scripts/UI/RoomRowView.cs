@@ -18,7 +18,13 @@ public class RoomRowView : MonoBehaviour
     {
         RoomName = data.RoomName;
 
-        roomNameText.text = data.RoomDisplayName;
+        // HostName is a remote, player-supplied session property, so it
+        // is sanitised before it reaches TMP. The cap applies to the
+        // name alone rather than to the formatted label, or it would
+        // eat the "'s Room" suffix.
+        roomNameText.text = RoomListItemData.FormatRoomName(
+            DisplayNameSanitiser.ToSafeDisplayName(data.HostName)
+        );
         playerCountText.text = $"{data.PlayerCount} / {data.MaxPlayers}";
         roundStateText.text = GetRoundStateLabel(data);
 

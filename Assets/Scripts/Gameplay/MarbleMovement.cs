@@ -100,16 +100,20 @@ public class MarbleMovement : NetworkBehaviour
             return;
         }
 
-        if (rb.linearVelocity.magnitude >= maxSpeed)
-        {
-            return;
-        }
-
         Vector3 movementDirection = new Vector3(
             safeMovement.x,
             0f,
             safeMovement.y
         );
+
+        // Only block input that would add speed. Braking or steering input at
+        // the cap still applies, matching AIMovement.MoveInDirection.
+        bool accelerating = Vector3.Dot(movementDirection, rb.linearVelocity) > 0f;
+
+        if (accelerating && rb.linearVelocity.magnitude >= maxSpeed)
+        {
+            return;
+        }
 
         rb.AddForce(
             movementDirection * moveForce,

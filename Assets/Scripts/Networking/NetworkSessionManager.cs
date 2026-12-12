@@ -301,6 +301,18 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return false;
         }
 
+        // Only the host may update session properties and drive the
+        // networked scene load. Checked here rather than trusting the
+        // UI caller, and before matchStarting latches so a client that
+        // reaches this path is not left permanently blocked.
+        if (!runner.IsServer)
+        {
+            Debug.LogWarning(
+                "Cannot start match: only the host can start the match."
+            );
+            return false;
+        }
+
         int totalParticipants = lobbyPlayerObjects.Count + MatchAiCount;
 
         if (totalParticipants < MinimumMatchParticipants)
@@ -313,9 +325,22 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return false;
         }
 
-        matchStarting = true;
-
         int buildIndex = SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/MarbleGame.unity");
+
+        // -1 means the scene path is not in the enabled Build Settings
+        // list (renamed, moved or unticked). Refuse before latching
+        // matchStarting or advertising InProgress, so the host stays
+        // in a usable lobby.
+        if (buildIndex < 0)
+        {
+            Debug.LogError(
+                "Cannot start match: MarbleGame scene is not in " +
+                "the enabled Build Settings scene list."
+            );
+            return false;
+        }
+
+        matchStarting = true;
 
         Debug.Log(
             $"Starting match: loading scene at build index {buildIndex}."
@@ -354,6 +379,26 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     private void ReturnToMainMenuIfNeeded(string logContext)
     {
         int buildIndex = SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Main Menu.unity");
+
+        // -1 means the path is not in the enabled Build Settings list.
+        // Unlike StartMatch() there is no lobby to stay in here (the
+        // session has already ended), so fall back to build index 0 -
+        // the scene the player launches into - rather than throwing
+        // and stranding this peer in a dead scene.
+        if (buildIndex < 0)
+        {
+            Debug.LogError(
+                $"{logContext}: Main Menu scene is not in the enabled " +
+                "Build Settings scene list; falling back to build index 0."
+            );
+
+            if (SceneManager.sceneCountInBuildSettings == 0)
+            {
+                return;
+            }
+
+            buildIndex = 0;
+        }
 
         if (SceneManager.GetActiveScene().buildIndex == buildIndex)
         {
@@ -453,6 +498,17 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
 
     private void ResetSessionState()
     {
+        if (spawnedGameManager != null)
+        {
+            GameManager gameManager =
+                spawnedGameManager.GetComponent<GameManager>();
+
+            if (gameManager != null)
+            {
+                gameManager.OnStateChanged -= HandleRoundStateChangedForSessionProperties;
+            }
+        }
+
         spawnedGameManager = null;
         pendingPlayers.Clear();
         availableRooms.Clear();
@@ -730,6 +786,56 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         );
     }
 
+    // Keeps the advertised MatchState in step with the round, so a
+    // room that has gone back to Waiting between rounds stops showing
+    // as IN PROGRESS in the server browser. Called once the opening
+    // StartCountdown() has run, and pushes the current state
+    // explicitly for the same reason SpawnMatchSettingsIfNeeded()
+    // does: OnChangedRender fires at the render step, so the event
+    // alone can't be relied on to report the state as of right now.
+    private void SubscribeToRoundStateForSessionProperties()
+    {
+        if (spawnedGameManager == null)
+        {
+            return;
+        }
+
+        GameManager gameManager =
+            spawnedGameManager.GetComponent<GameManager>();
+
+        if (gameManager == null)
+        {
+            return;
+        }
+
+        // Removed first so a second run of the scene-ready coroutine
+        // can't double-subscribe; -= is a no-op if not yet subscribed.
+        gameManager.OnStateChanged -= HandleRoundStateChangedForSessionProperties;
+        gameManager.OnStateChanged += HandleRoundStateChangedForSessionProperties;
+        HandleRoundStateChangedForSessionProperties(gameManager.CurrentState);
+    }
+
+    private void HandleRoundStateChangedForSessionProperties(GameState newState)
+    {
+        if (runner == null || runner.SessionInfo == null)
+        {
+            return;
+        }
+
+        // Matches OnPlayerJoined(): only Waiting spawns a late joiner
+        // straight in; every other state queues them until the next
+        // round, which is what "InProgress" tells the browser.
+        string matchState =
+            newState == GameState.Waiting ? "Waiting" : "InProgress";
+
+        runner.SessionInfo.UpdateCustomProperties(
+            new Dictionary<string, SessionProperty>
+            {
+                { "MatchState", matchState }
+            }
+        );
+    }
+
     #endregion
 
     #region Player Spawning
@@ -739,6 +845,15 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         PlayerRef player
     )
     {
+        if (playerPrefab == null)
+        {
+            Debug.LogError(
+                "Cannot spawn player marble: " +
+                "playerPrefab is not assigned."
+            );
+            return;
+        }
+
         Vector3 spawnPosition =
             SpawnManager.Instance.GetRandomSpawnPosition();
 
@@ -894,6 +1009,15 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
+        if (aiPrefab == null)
+        {
+            Debug.LogError(
+                "Cannot spawn AI marbles: " +
+                "aiPrefab is not assigned."
+            );
+            return;
+        }
+
         int aiCountForMatch = MatchAiCount;
 
         for (int i = 0; i < aiCountForMatch; i++)
@@ -959,6 +1083,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         SpawnPendingPlayers();
         SpawnAIMarbles(runner);
         GameManager.Instance?.StartCountdown();
+        SubscribeToRoundStateForSessionProperties();
     }
 
     #endregion
@@ -1019,50 +1144,140 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         List<SessionInfo> sessionList
     )
     {
-        availableRooms.Clear();
+        // Built up locally and published in one step at the end.
+        // Clearing availableRooms up front meant any failure part-way
+        // through the loop left the browser showing a truncated list,
+        // with the OnAvailableRoomsChanged below never reached to
+        // correct it.
+        List<RoomListItemData> refreshedRooms = new();
 
         foreach (SessionInfo session in sessionList)
         {
-            int aiCount =
-                session.Properties.TryGetValue("AiCount", out SessionProperty aiCountProperty)
-                    ? (int)aiCountProperty
-                    : 0;
+            // Every session in this list was advertised by some other
+            // peer, so one malformed session must cost at most its own
+            // row. With the TryRead helpers below nothing in here is
+            // expected to throw, but this is a Fusion callback: an
+            // escaping exception aborts Fusion's whole callback loop
+            // (see the note on TryReadInt), so it is worth containing
+            // rather than trusting that assumption to hold.
+            try
+            {
+                int aiCount =
+                    TryReadInt(session, "AiCount", out int readAiCount)
+                        ? readAiCount
+                        : 0;
 
-            string matchState =
-                session.Properties.TryGetValue("MatchState", out SessionProperty matchStateProperty)
-                    ? (string)matchStateProperty
-                    : "Waiting";
+                string matchState =
+                    TryReadString(session, "MatchState", out string readMatchState)
+                        ? readMatchState
+                        : "Waiting";
 
-            string hostName =
-                session.Properties.TryGetValue("HostName", out SessionProperty hostNameProperty)
-                    ? (string)hostNameProperty
-                    : session.Name;
+                string hostName =
+                    TryReadString(session, "HostName", out string readHostName)
+                        ? readHostName
+                        : session.Name;
 
-            RoomListItemData roomData =
-                new RoomListItemData(
-                    session.Name,
-                    session.PlayerCount,
-                    session.MaxPlayers,
-                    session.IsOpen,
-                    session.IsVisible,
-                    aiCount,
-                    matchState,
-                    hostName
+                RoomListItemData roomData =
+                    new RoomListItemData(
+                        session.Name,
+                        session.PlayerCount,
+                        session.MaxPlayers,
+                        session.IsOpen,
+                        session.IsVisible,
+                        aiCount,
+                        matchState,
+                        hostName
+                    );
+
+                refreshedRooms.Add(roomData);
+
+                Debug.Log(
+                    $"Room: {roomData.RoomName}, " +
+                    $"Host: {roomData.HostName}, " +
+                    $"Players: {roomData.PlayerCount}/" +
+                    $"{roomData.MaxPlayers}, " +
+                    $"AI: {roomData.AiCount}, State: {roomData.MatchState}, " +
+                    $"Joinable: {roomData.CanJoin}"
                 );
-
-            availableRooms.Add(roomData);
-
-            Debug.Log(
-                $"Room: {roomData.RoomName}, " +
-                $"Host: {roomData.HostName}, " +
-                $"Players: {roomData.PlayerCount}/" +
-                $"{roomData.MaxPlayers}, " +
-                $"AI: {roomData.AiCount}, State: {roomData.MatchState}, " +
-                $"Joinable: {roomData.CanJoin}"
-            );
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning(
+                    "Skipped a session in the room list because it " +
+                    "could not be read: " +
+                    $"{exception.GetType().Name} - {exception.Message}"
+                );
+            }
         }
 
+        // availableRooms is handed out as AvailableRooms, so refresh it
+        // in place rather than swapping the reference.
+        availableRooms.Clear();
+        availableRooms.AddRange(refreshedRooms);
+
+        // Always fires, including when every session was skipped, so
+        // the browser is told to redraw even on a bad snapshot.
         OnAvailableRoomsChanged?.Invoke();
+    }
+
+    // Reads an int session property without trusting the type the
+    // advertising peer declared it with.
+    //
+    // TryGetValue only guards against a missing key. The value behind
+    // a present key is whatever peer created that session put there,
+    // and Fusion's SessionProperty-to-int conversion throws
+    // InvalidCastException when the stored value is not an int - so
+    // "AiCount" arriving as a string threw out of this callback.
+    // Fusion catches that, but its catch wraps the loop over every
+    // registered INetworkRunnerCallbacks, so one bad cast also denies
+    // the update to every callback queued behind this one.
+    //
+    // IsInt is a plain type test rather than a conversion, so checking
+    // it first makes the read total: a missing, null, or wrong-typed
+    // property returns false and the caller falls back to its default.
+    //
+    // Note that Fusion drops properties whose type it does not support
+    // (float, byte[], ...) while building this dictionary, so those
+    // arrive as an absent key rather than as a bad value - it is the
+    // supported-but-wrong types (int/string/bool) that reach here.
+    private static bool TryReadInt(
+        SessionInfo session,
+        string key,
+        out int value
+    )
+    {
+        if (session.Properties != null
+            && session.Properties.TryGetValue(key, out SessionProperty property)
+            && property != null
+            && property.IsInt)
+        {
+            value = (int)property;
+            return true;
+        }
+
+        value = default;
+        return false;
+    }
+
+    // String counterpart of TryReadInt - see the note there for why
+    // the type is tested rather than the conversion trusted.
+    private static bool TryReadString(
+        SessionInfo session,
+        string key,
+        out string value
+    )
+    {
+        if (session.Properties != null
+            && session.Properties.TryGetValue(key, out SessionProperty property)
+            && property != null
+            && property.IsString)
+        {
+            value = (string)property;
+            return true;
+        }
+
+        value = default;
+        return false;
     }
 
     #endregion

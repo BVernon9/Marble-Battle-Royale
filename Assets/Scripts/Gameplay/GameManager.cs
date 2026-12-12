@@ -1,8 +1,11 @@
+using System;
 using Fusion;
 using UnityEngine;
 
 public class GameManager : NetworkBehaviour
 {
+    public event Action<GameState> OnStateChanged;
+
     #region Serialized Fields
 
     [Header("Round Settings")]
@@ -18,7 +21,7 @@ public class GameManager : NetworkBehaviour
 
     #region Networked Properties
 
-    [Networked]
+    [Networked, OnChangedRender(nameof(OnStateRender))]
     public GameState CurrentState { get; private set; }
 
     [Networked]
@@ -38,9 +41,25 @@ public class GameManager : NetworkBehaviour
 
     #endregion
 
+    private void OnStateRender()
+    {
+        OnStateChanged?.Invoke(CurrentState);
+    }
+
     #region Public Properties
 
     public bool IsReady { get; private set; }
+
+    #endregion
+
+    #region Local State
+
+    // Host-only request flag, consumed in FixedUpdateNetwork (same
+    // pattern as MarbleRoundState.resetRequested). Set when a marble
+    // is eliminated so the round is only evaluated once every
+    // marble's fall check for the tick has run, rather than inside
+    // whichever elimination callback happened to run first.
+    private bool eliminationPending;
 
     #endregion
 
@@ -61,6 +80,16 @@ public class GameManager : NetworkBehaviour
         IsReady = true;
     }
 
+    public override void Despawned(NetworkRunner runner, bool hasState)
+    {
+        // Guard against a stale Despawned() call (e.g. from an old
+        // session's object) clobbering a newer, still-valid Instance.
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+
     public override void FixedUpdateNetwork()
     {
         if (!CanModifyState())
@@ -68,6 +97,7 @@ public class GameManager : NetworkBehaviour
             return;
         }
 
+        ResolvePendingEliminations();
         UpdateCountdown();
         UpdateRoundTimer();
     }
@@ -255,6 +285,11 @@ public class GameManager : NetworkBehaviour
 
         foreach (MarbleRoundState marble in marbles)
         {
+            if (marble == leavingMarble)
+            {
+                continue;
+            }
+
             marble.ReturnToWaiting();
         }
 
@@ -277,6 +312,29 @@ public class GameManager : NetworkBehaviour
         {
             return;
         }
+
+        if (CurrentState != GameState.InProgress)
+        {
+            return;
+        }
+
+        eliminationPending = true;
+    }
+
+    // GameManager's FixedUpdateNetwork order relative to the marbles
+    // is not controlled. If it runs after them, this resolves the
+    // same tick; if before, it resolves at the start of the next
+    // tick, before any marble has run again. Either way every
+    // elimination from the tick is counted before a winner is
+    // picked, so marbles that fall together are treated the same.
+    private void ResolvePendingEliminations()
+    {
+        if (!eliminationPending)
+        {
+            return;
+        }
+
+        eliminationPending = false;
 
         if (CurrentState != GameState.InProgress)
         {

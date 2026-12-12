@@ -57,7 +57,13 @@ public class LobbyPanelController : MonoBehaviour
             () => TryGetHostDisplayName(out hostDisplayName)
         );
 
-        roomNameText.text = RoomListItemData.FormatRoomName(hostDisplayName);
+        // The host's name arrives here over the network from that
+        // peer's RpcSubmitLobbyData, which only trims it, so it is
+        // sanitised before TMP sees it - same treatment as the server
+        // browser's room rows.
+        roomNameText.text = RoomListItemData.FormatRoomName(
+            DisplayNameSanitiser.ToSafeDisplayName(hostDisplayName)
+        );
     }
 
     private static bool TryGetHostDisplayName(out string hostDisplayName)

@@ -136,8 +136,15 @@ public class ServerBrowserPanelController : MonoBehaviour
         bool isFull = selectedRoom.PlayerCount >= selectedRoom.MaxPlayers;
         bool isInProgress = selectedRoom.MatchState == "InProgress";
 
-        selectedRoomNameText.text = selectedRoom.RoomDisplayName;
-        selectedHostValueText.text = selectedRoom.HostName;
+        // Both of these render a remote, player-supplied session
+        // property, so the host name is sanitised before it reaches TMP
+        // (see RoomRowView.Bind for the same treatment on each row).
+        string safeHostName =
+            DisplayNameSanitiser.ToSafeDisplayName(selectedRoom.HostName);
+
+        selectedRoomNameText.text =
+            RoomListItemData.FormatRoomName(safeHostName);
+        selectedHostValueText.text = safeHostName;
         selectedPlayersValueText.text =
             $"{selectedRoom.PlayerCount} / {selectedRoom.MaxPlayers}";
         selectedRoundStateValueText.text =

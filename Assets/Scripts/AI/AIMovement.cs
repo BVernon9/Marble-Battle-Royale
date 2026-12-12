@@ -16,6 +16,7 @@ public class AIMovement : NetworkBehaviour
     [SerializeField] private float edgeLookAheadDistance = 1.2f;
     [SerializeField] private float edgeProbeHeight = 0.5f;
     [SerializeField] private float edgeProbeDepth = 2f;
+    [SerializeField] private LayerMask edgeProbeLayers = Physics.DefaultRaycastLayers;
 
     [Header("Stuck Detection")]
     [SerializeField] private float stuckVelocityThreshold = 0.5f;
@@ -23,6 +24,9 @@ public class AIMovement : NetworkBehaviour
 
     [Header("Random Movement")]
     [SerializeField] private float randomDirectionInterval = 2f;
+
+    [Header("Target Selection")]
+    [SerializeField] private float retargetInterval = 0.5f;
 
     #endregion
 
@@ -38,6 +42,13 @@ public class AIMovement : NetworkBehaviour
     private float stuckTimer;
     private Vector3 randomDirection;
     private float randomDirectionTimer;
+    private MarbleRoundState currentTarget;
+    private float retargetTimer;
+
+    private const float MinRetargetInterval = 0.1f;
+
+    // Shared across AI marbles: only one probe runs at a time on the main thread.
+    private static readonly RaycastHit[] edgeProbeHits = new RaycastHit[8];
 
     #endregion
 
@@ -53,10 +64,11 @@ public class AIMovement : NetworkBehaviour
     {
         if (!CanMove())
         {
+            ResetRuntimeState();
             return;
         }
 
-        MarbleRoundState nearestTarget = FindNearestActiveMarble();
+        MarbleRoundState nearestTarget = GetCurrentTarget();
         Vector3 travelDirection = nearestTarget != null
             ? GetDirectionToTarget(nearestTarget)
             : GetFallbackDirection();
@@ -115,14 +127,30 @@ public class AIMovement : NetworkBehaviour
             + travelDirection.normalized * edgeLookAheadDistance
             + Vector3.up * edgeProbeHeight;
 
-        bool groundFound = Physics.Raycast(
+        int hitCount = Physics.RaycastNonAlloc(
             probeOrigin,
             Vector3.down,
-            edgeProbeHeight + edgeProbeDepth
+            edgeProbeHits,
+            edgeProbeHeight + edgeProbeDepth,
+            edgeProbeLayers,
+            QueryTriggerInteraction.Ignore
         );
 
-        if (groundFound)
+        // A full buffer may have dropped the floor hit, so treat it as ground rather than mis-steer.
+        if (hitCount == edgeProbeHits.Length)
         {
+            return false;
+        }
+
+        // Hit order is unspecified, so check every hit rather than only the first.
+        for (int i = 0; i < hitCount; i++)
+        {
+            // Another marble under the probe is not floor, so it must not suppress avoidance.
+            if (edgeProbeHits[i].collider.GetComponentInParent<MarbleRoundState>() != null)
+            {
+                continue;
+            }
+
             return false;
         }
 
@@ -144,9 +172,40 @@ public class AIMovement : NetworkBehaviour
         return stuckTimer >= stuckTimeThreshold;
     }
 
+    // Runtime state is plain local fields (AI only ticks on the host), so it
+    // must be cleared whenever the AI is paused or a restart inherits it.
+    private void ResetRuntimeState()
+    {
+        stuckTimer = 0f;
+        randomDirection = Vector3.zero;
+        randomDirectionTimer = 0f;
+    }
+
     #endregion
 
     #region Target Selection
+
+    // Re-scans for the nearest marble on an interval rather than every tick,
+    // or straight away if the held target is eliminated or despawned.
+    private MarbleRoundState GetCurrentTarget()
+    {
+        retargetTimer -= Runner.DeltaTime;
+
+        // "is not null" skips Unity's overloaded ==, so a target that has since
+        // been destroyed still counts as one we held and need to replace.
+        bool hadTarget = currentTarget is not null;
+        bool targetLost = currentTarget == null
+            || currentTarget.State != ParticipantState.Active;
+
+        if (retargetTimer <= 0f || (hadTarget && targetLost))
+        {
+            currentTarget = FindNearestActiveMarble();
+            // Clamped so a zero/negative inspector value can't bring back a per-tick scan.
+            retargetTimer = Mathf.Max(MinRetargetInterval, retargetInterval);
+        }
+
+        return currentTarget;
+    }
 
     private MarbleRoundState FindNearestActiveMarble()
     {

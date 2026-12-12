@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class SpawnManager : MonoBehaviour
@@ -15,6 +16,20 @@ public class SpawnManager : MonoBehaviour
 
     public Vector3 GetRandomSpawnPosition() 
     {
+        // Single spawn into a live scene: avoid where marbles currently are.
+        MarbleRoundState[] existingMarbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
+        List<Vector3> occupiedPositions = new List<Vector3>(existingMarbles.Length);
+
+        foreach (MarbleRoundState marble in existingMarbles)
+        {
+            occupiedPositions.Add(marble.transform.position);
+        }
+
+        return GetRandomSpawnPosition(occupiedPositions);
+    }
+
+    private Vector3 GetRandomSpawnPosition(List<Vector3> occupiedPositions)
+    {
         if (arenaRoot == null || spawnAreas.Length == 0)
         {
             Debug.Log("arenaroot not provided or spawnareas missing");
@@ -29,7 +44,7 @@ public class SpawnManager : MonoBehaviour
             SpawnArea chosenArea = spawnAreas[randomAreaIndex];
             candidatePosition = chosenArea.GetRandomPointInArea();
 
-            if (IsSpawnPositionValid(candidatePosition))
+            if (IsSpawnPositionValid(candidatePosition, occupiedPositions))
             {
                 return candidatePosition;
             }
@@ -39,16 +54,15 @@ public class SpawnManager : MonoBehaviour
         return candidatePosition;
     }
 
-    private bool IsSpawnPositionValid(Vector3 candidatePosition)
+    private bool IsSpawnPositionValid(Vector3 candidatePosition, List<Vector3> occupiedPositions)
     {
-        MarbleRoundState[] existingMarbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
+        Vector2 candidateXZ = new Vector2(candidatePosition.x, candidatePosition.z);
 
-        foreach (MarbleRoundState marble in existingMarbles)
+        foreach (Vector3 occupiedPosition in occupiedPositions)
         {
-            Vector2 candidateXZ = new Vector2(candidatePosition.x, candidatePosition.z);
-            Vector2 marbleXZ = new Vector2(marble.transform.position.x, marble.transform.position.z);
+            Vector2 occupiedXZ = new Vector2(occupiedPosition.x, occupiedPosition.z);
 
-            float distance = Vector2.Distance(candidateXZ, marbleXZ);
+            float distance = Vector2.Distance(candidateXZ, occupiedXZ);
 
             if (distance < minSpawnDistance)
             {
@@ -63,9 +77,14 @@ public class SpawnManager : MonoBehaviour
     {
         MarbleRoundState[] marbles = FindObjectsByType<MarbleRoundState>(FindObjectsSortMode.None);
 
+        // Every marble is about to be moved, so their current positions don't matter.
+        // Only the respawn points already handed out in this pass need keeping apart.
+        List<Vector3> claimedPositions = new List<Vector3>(marbles.Length);
+
         foreach (MarbleRoundState marble in marbles)
         {
-            Vector3 newSpawnPosition = GetRandomSpawnPosition();
+            Vector3 newSpawnPosition = GetRandomSpawnPosition(claimedPositions);
+            claimedPositions.Add(newSpawnPosition);
 
             Debug.Log(
                 $"Assigned {marble.PlayerLabel} respawn: {newSpawnPosition}"
