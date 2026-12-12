@@ -1,14 +1,32 @@
-## Ticket
-Closes #<!-- issue number -->  <!-- PR title format: [MBR-<issue number>] - Short description, or [CHORE] - ... -->
+## [MBR-000] - Short description
 
-## What and why
-<!-- One or two sentences: what changes, and why it's needed. -->
+Closes #
+
+## Summary
+What this changes and why.
+
+## Type of change
+- [ ] Bug fix
+- [ ] New feature
+- [ ] Performance
+- [ ] Refactor / tidy-up
+- [ ] Gameplay or balance change (changes how the game feels)
+
+## Screenshots / evidence
+Screenshots, a short clip or console output, if applicable.
+
+## How it was tested
+- [ ] Host and client in two instances
+- [ ] With AI marbles in the match
+- [ ] Edge case covered:
+
+## Risks and follow-up
+- Anything left as a TODO, or depending on later work
+- Anything you're unsure about and want to come back to
 
 ## Checklist
-- [ ] Tested in the Editor with two instances (host + client)
-- [ ] No unexpected scene, prefab or asset changes in the diff
-- [ ] I've read the full diff and can explain every change
-- [ ] AI assistance (if any) is disclosed below
-
-## AI assistance
-<!-- None / Drafted by Claude Code routine, reviewed by me / Claude helped with ... -->
+- [ ] Self-reviewed the diff
+- [ ] No unintended scene, prefab or asset changes (e.g. TMP font atlas churn)
+- [ ] Networking authority respected (state changes happen on the host/state authority)
+- [ ] No console errors or new warnings in play mode
+- [ ] Docs or roadmap updated where needed
