@@ -265,7 +265,19 @@ public class MarbleRoundState : NetworkBehaviour
         State = ParticipantState.Eliminated;
 
         EliminateMarble();
-        GameManager.Instance.PlayerEliminated();
+
+        GameManager gameManager = GameManager.Instance;
+
+        if (gameManager == null)
+        {
+            Debug.LogWarning(
+                "Marble eliminated with no GameManager present; " +
+                "the elimination was not counted."
+            );
+            return;
+        }
+
+        gameManager.PlayerEliminated();
     }
 
     #endregion

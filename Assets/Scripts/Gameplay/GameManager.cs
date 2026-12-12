@@ -61,6 +61,16 @@ public class GameManager : NetworkBehaviour
         IsReady = true;
     }
 
+    public override void Despawned(NetworkRunner runner, bool hasState)
+    {
+        // Guard against a stale Despawned() call (e.g. from an old
+        // session's object) clobbering a newer, still-valid Instance.
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+
     public override void FixedUpdateNetwork()
     {
         if (!CanModifyState())
