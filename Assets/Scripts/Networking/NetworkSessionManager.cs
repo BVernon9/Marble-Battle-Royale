@@ -325,9 +325,22 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return false;
         }
 
-        matchStarting = true;
-
         int buildIndex = SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/MarbleGame.unity");
+
+        // -1 means the scene path is not in the enabled Build Settings
+        // list (renamed, moved or unticked). Refuse before latching
+        // matchStarting or advertising InProgress, so the host stays
+        // in a usable lobby.
+        if (buildIndex < 0)
+        {
+            Debug.LogError(
+                "Cannot start match: MarbleGame scene is not in " +
+                "the enabled Build Settings scene list."
+            );
+            return false;
+        }
+
+        matchStarting = true;
 
         Debug.Log(
             $"Starting match: loading scene at build index {buildIndex}."
@@ -366,6 +379,26 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     private void ReturnToMainMenuIfNeeded(string logContext)
     {
         int buildIndex = SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Main Menu.unity");
+
+        // -1 means the path is not in the enabled Build Settings list.
+        // Unlike StartMatch() there is no lobby to stay in here (the
+        // session has already ended), so fall back to build index 0 -
+        // the scene the player launches into - rather than throwing
+        // and stranding this peer in a dead scene.
+        if (buildIndex < 0)
+        {
+            Debug.LogError(
+                $"{logContext}: Main Menu scene is not in the enabled " +
+                "Build Settings scene list; falling back to build index 0."
+            );
+
+            if (SceneManager.sceneCountInBuildSettings == 0)
+            {
+                return;
+            }
+
+            buildIndex = 0;
+        }
 
         if (SceneManager.GetActiveScene().buildIndex == buildIndex)
         {
