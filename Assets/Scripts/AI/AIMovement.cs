@@ -16,6 +16,7 @@ public class AIMovement : NetworkBehaviour
     [SerializeField] private float edgeLookAheadDistance = 1.2f;
     [SerializeField] private float edgeProbeHeight = 0.5f;
     [SerializeField] private float edgeProbeDepth = 2f;
+    [SerializeField] private LayerMask edgeProbeLayers = Physics.DefaultRaycastLayers;
 
     [Header("Stuck Detection")]
     [SerializeField] private float stuckVelocityThreshold = 0.5f;
@@ -38,6 +39,9 @@ public class AIMovement : NetworkBehaviour
     private float stuckTimer;
     private Vector3 randomDirection;
     private float randomDirectionTimer;
+
+    // Shared across AI marbles: only one probe runs at a time on the main thread.
+    private static readonly RaycastHit[] edgeProbeHits = new RaycastHit[8];
 
     #endregion
 
@@ -116,14 +120,30 @@ public class AIMovement : NetworkBehaviour
             + travelDirection.normalized * edgeLookAheadDistance
             + Vector3.up * edgeProbeHeight;
 
-        bool groundFound = Physics.Raycast(
+        int hitCount = Physics.RaycastNonAlloc(
             probeOrigin,
             Vector3.down,
-            edgeProbeHeight + edgeProbeDepth
+            edgeProbeHits,
+            edgeProbeHeight + edgeProbeDepth,
+            edgeProbeLayers,
+            QueryTriggerInteraction.Ignore
         );
 
-        if (groundFound)
+        // A full buffer may have dropped the floor hit, so treat it as ground rather than mis-steer.
+        if (hitCount == edgeProbeHits.Length)
         {
+            return false;
+        }
+
+        // Hit order is unspecified, so check every hit rather than only the first.
+        for (int i = 0; i < hitCount; i++)
+        {
+            // Another marble under the probe is not floor, so it must not suppress avoidance.
+            if (edgeProbeHits[i].collider.GetComponentInParent<MarbleRoundState>() != null)
+            {
+                continue;
+            }
+
             return false;
         }
 
