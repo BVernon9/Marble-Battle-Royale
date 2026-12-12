@@ -1082,50 +1082,140 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         List<SessionInfo> sessionList
     )
     {
-        availableRooms.Clear();
+        // Built up locally and published in one step at the end.
+        // Clearing availableRooms up front meant any failure part-way
+        // through the loop left the browser showing a truncated list,
+        // with the OnAvailableRoomsChanged below never reached to
+        // correct it.
+        List<RoomListItemData> refreshedRooms = new();
 
         foreach (SessionInfo session in sessionList)
         {
-            int aiCount =
-                session.Properties.TryGetValue("AiCount", out SessionProperty aiCountProperty)
-                    ? (int)aiCountProperty
-                    : 0;
+            // Every session in this list was advertised by some other
+            // peer, so one malformed session must cost at most its own
+            // row. With the TryRead helpers below nothing in here is
+            // expected to throw, but this is a Fusion callback: an
+            // escaping exception aborts Fusion's whole callback loop
+            // (see the note on TryReadInt), so it is worth containing
+            // rather than trusting that assumption to hold.
+            try
+            {
+                int aiCount =
+                    TryReadInt(session, "AiCount", out int readAiCount)
+                        ? readAiCount
+                        : 0;
 
-            string matchState =
-                session.Properties.TryGetValue("MatchState", out SessionProperty matchStateProperty)
-                    ? (string)matchStateProperty
-                    : "Waiting";
+                string matchState =
+                    TryReadString(session, "MatchState", out string readMatchState)
+                        ? readMatchState
+                        : "Waiting";
 
-            string hostName =
-                session.Properties.TryGetValue("HostName", out SessionProperty hostNameProperty)
-                    ? (string)hostNameProperty
-                    : session.Name;
+                string hostName =
+                    TryReadString(session, "HostName", out string readHostName)
+                        ? readHostName
+                        : session.Name;
 
-            RoomListItemData roomData =
-                new RoomListItemData(
-                    session.Name,
-                    session.PlayerCount,
-                    session.MaxPlayers,
-                    session.IsOpen,
-                    session.IsVisible,
-                    aiCount,
-                    matchState,
-                    hostName
+                RoomListItemData roomData =
+                    new RoomListItemData(
+                        session.Name,
+                        session.PlayerCount,
+                        session.MaxPlayers,
+                        session.IsOpen,
+                        session.IsVisible,
+                        aiCount,
+                        matchState,
+                        hostName
+                    );
+
+                refreshedRooms.Add(roomData);
+
+                Debug.Log(
+                    $"Room: {roomData.RoomName}, " +
+                    $"Host: {roomData.HostName}, " +
+                    $"Players: {roomData.PlayerCount}/" +
+                    $"{roomData.MaxPlayers}, " +
+                    $"AI: {roomData.AiCount}, State: {roomData.MatchState}, " +
+                    $"Joinable: {roomData.CanJoin}"
                 );
-
-            availableRooms.Add(roomData);
-
-            Debug.Log(
-                $"Room: {roomData.RoomName}, " +
-                $"Host: {roomData.HostName}, " +
-                $"Players: {roomData.PlayerCount}/" +
-                $"{roomData.MaxPlayers}, " +
-                $"AI: {roomData.AiCount}, State: {roomData.MatchState}, " +
-                $"Joinable: {roomData.CanJoin}"
-            );
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning(
+                    "Skipped a session in the room list because it " +
+                    "could not be read: " +
+                    $"{exception.GetType().Name} - {exception.Message}"
+                );
+            }
         }
 
+        // availableRooms is handed out as AvailableRooms, so refresh it
+        // in place rather than swapping the reference.
+        availableRooms.Clear();
+        availableRooms.AddRange(refreshedRooms);
+
+        // Always fires, including when every session was skipped, so
+        // the browser is told to redraw even on a bad snapshot.
         OnAvailableRoomsChanged?.Invoke();
+    }
+
+    // Reads an int session property without trusting the type the
+    // advertising peer declared it with.
+    //
+    // TryGetValue only guards against a missing key. The value behind
+    // a present key is whatever peer created that session put there,
+    // and Fusion's SessionProperty-to-int conversion throws
+    // InvalidCastException when the stored value is not an int - so
+    // "AiCount" arriving as a string threw out of this callback.
+    // Fusion catches that, but its catch wraps the loop over every
+    // registered INetworkRunnerCallbacks, so one bad cast also denies
+    // the update to every callback queued behind this one.
+    //
+    // IsInt is a plain type test rather than a conversion, so checking
+    // it first makes the read total: a missing, null, or wrong-typed
+    // property returns false and the caller falls back to its default.
+    //
+    // Note that Fusion drops properties whose type it does not support
+    // (float, byte[], ...) while building this dictionary, so those
+    // arrive as an absent key rather than as a bad value - it is the
+    // supported-but-wrong types (int/string/bool) that reach here.
+    private static bool TryReadInt(
+        SessionInfo session,
+        string key,
+        out int value
+    )
+    {
+        if (session.Properties != null
+            && session.Properties.TryGetValue(key, out SessionProperty property)
+            && property != null
+            && property.IsInt)
+        {
+            value = (int)property;
+            return true;
+        }
+
+        value = default;
+        return false;
+    }
+
+    // String counterpart of TryReadInt - see the note there for why
+    // the type is tested rather than the conversion trusted.
+    private static bool TryReadString(
+        SessionInfo session,
+        string key,
+        out string value
+    )
+    {
+        if (session.Properties != null
+            && session.Properties.TryGetValue(key, out SessionProperty property)
+            && property != null
+            && property.IsString)
+        {
+            value = (string)property;
+            return true;
+        }
+
+        value = default;
+        return false;
     }
 
     #endregion
