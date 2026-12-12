@@ -5,6 +5,10 @@ using UnityEngine.UI;
 
 public class GameHUD : MonoBehaviour
 {
+    // The scene-wide local marble search (FindObjectsByType) is retried at
+    // most this often while it keeps coming back empty, instead of every frame.
+    private const float SearchRetryIntervalSeconds = 0.25f;
+
     #region Serialized Fields
 
     [Header("General HUD")]
@@ -32,6 +36,7 @@ public class GameHUD : MonoBehaviour
     private MarbleRoundState localMarble;
     private string defaultControlsText;
     private Coroutine waitForRestartHostStatusCoroutine;
+    private float nextLocalMarbleSearchTime;
 
     #endregion
 
@@ -131,6 +136,13 @@ public class GameHUD : MonoBehaviour
 
     private void FindLocalMarble()
     {
+        if (Time.time < nextLocalMarbleSearchTime)
+        {
+            return;
+        }
+
+        nextLocalMarbleSearchTime = Time.time + SearchRetryIntervalSeconds;
+
         MarbleRoundState[] marbles =
             FindObjectsByType<MarbleRoundState>(
                 FindObjectsSortMode.None
