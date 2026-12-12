@@ -52,6 +52,17 @@ public class GameManager : NetworkBehaviour
 
     #endregion
 
+    #region Local State
+
+    // Host-only request flag, consumed in FixedUpdateNetwork (same
+    // pattern as MarbleRoundState.resetRequested). Set when a marble
+    // is eliminated so the round is only evaluated once every
+    // marble's fall check for the tick has run, rather than inside
+    // whichever elimination callback happened to run first.
+    private bool eliminationPending;
+
+    #endregion
+
     #region Unity and Fusion Lifecycle
 
     private void Awake()
@@ -86,6 +97,7 @@ public class GameManager : NetworkBehaviour
             return;
         }
 
+        ResolvePendingEliminations();
         UpdateCountdown();
         UpdateRoundTimer();
     }
@@ -300,6 +312,29 @@ public class GameManager : NetworkBehaviour
         {
             return;
         }
+
+        if (CurrentState != GameState.InProgress)
+        {
+            return;
+        }
+
+        eliminationPending = true;
+    }
+
+    // GameManager's FixedUpdateNetwork order relative to the marbles
+    // is not controlled. If it runs after them, this resolves the
+    // same tick; if before, it resolves at the start of the next
+    // tick, before any marble has run again. Either way every
+    // elimination from the tick is counted before a winner is
+    // picked, so marbles that fall together are treated the same.
+    private void ResolvePendingEliminations()
+    {
+        if (!eliminationPending)
+        {
+            return;
+        }
+
+        eliminationPending = false;
 
         if (CurrentState != GameState.InProgress)
         {

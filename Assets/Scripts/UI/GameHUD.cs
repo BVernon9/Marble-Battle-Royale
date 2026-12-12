@@ -323,7 +323,10 @@ public class GameHUD : MonoBehaviour
 
         if (string.IsNullOrWhiteSpace(winnerLabel))
         {
-            return "Winner: Unknown";
+            // EndRound found no Active marble: either every
+            // remaining marble fell in the same tick (a draw) or
+            // the last ones left the session.
+            return "No winner";
         }
 
         return $"Winner: {winnerLabel}";
