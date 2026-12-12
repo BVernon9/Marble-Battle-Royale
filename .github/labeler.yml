@@ -1,0 +1,24 @@
+gameplay:
+  - changed-files:
+      - any-glob-to-any-file: ['Assets/Scripts/Gameplay/**', 'Assets/Scripts/Spawning/**']
+networking:
+  - changed-files:
+      - any-glob-to-any-file: 'Assets/Scripts/Networking/**'
+ui:
+  - changed-files:
+      - any-glob-to-any-file: 'Assets/Scripts/UI/**'
+ai:
+  - changed-files:
+      - any-glob-to-any-file: 'Assets/Scripts/AI/**'
+camera:
+  - changed-files:
+      - any-glob-to-any-file: 'Assets/Scripts/Camera/**'
+scenes:
+  - changed-files:
+      - any-glob-to-any-file: ['Assets/**/*.unity', 'Assets/**/*.prefab']
+docs:
+  - changed-files:
+      - any-glob-to-any-file: ['docs/**', '**/*.md']
+ci:
+  - changed-files:
+      - any-glob-to-any-file: '.github/**'
