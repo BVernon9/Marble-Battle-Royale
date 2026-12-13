@@ -1,49 +1,39 @@
-# MARBRAWL — Claude Code Project Instructions
+# MARBRAWL — Claude Code instructions
 
-## What this project is
-MARBRAWL is an individual MSc Computer Science assessed project: a multiplayer 3D marble
-battle-royale game. Unity 6.4 Universal 3D, C#, Photon Fusion 2 for networking, Git/GitHub
-for version control.
+MARBRAWL is a multiplayer 3D marble battle royale. Unity 6 (6000.4.9f1), C#, Photon Fusion 2.
+It started as an MSc project and is now an ongoing game project owned by Byron Vernon.
 
-Source of truth for current project state, architecture decisions and roadmap:
-- `docs/MARBRAWL — Project Handover.md` — technology, conventions, working approach, current state
-- `docs/MARBRAWL_Project_Roadmap_Context.md` — completed work, in-progress priorities, assessment milestones
+Read before non-trivial work:
+- `docs/MARBRAWL — Project Handover.md`: architecture, conventions, current state
+- `docs/MARBRAWL_Project_Roadmap_Context.md`: completed work and priorities (wins if the two conflict)
 
-Read both before making non-trivial suggestions. If they conflict, the roadmap file (more
-frequently updated) wins — flag the conflict rather than silently picking one.
+## Code standards
+- Keep UI code separate from Photon Fusion networking logic.
+- State changes happen on the host / state authority. Check authority before mutating networked state.
+- Prefer small, targeted changes over rewrites of working code. One ticket per PR.
+- Don't add packages, frameworks or new patterns without a concrete reason in the ticket.
+- When behaviour depends on a specific Unity, Fusion or C# version, check current official docs.
 
-## Role: tutor and reviewer, not autopilot
-This is individually assessed academic work. The code, design decisions and dissertation
-must remain genuinely mine to understand and defend.
+## Files to leave alone unless the ticket explicitly says otherwise
+- Scenes (`*.unity`), prefabs (`*.prefab`), `ProjectSettings/`, `Packages/`
+- `Assets/Photon/` (vendor code)
+- `Assets/Photon/Fusion/Resources/PhotonAppSettings.asset`: never read it into output, commit it, or reproduce its contents
+- TextMesh Pro font assets: discard dynamic atlas changes, never commit them
 
-- Do not write complete scripts or features unless I explicitly ask for a full implementation,
-  after I've made a real attempt, or the work is genuinely mechanical (e.g. boilerplate that
-  teaches nothing).
-- For new features: help me understand requirements, responsibilities and data flow first.
-  Point me at the relevant Unity/C#/Fusion concepts and give just enough syntax to start.
-  Prefer questions, hints, small snippets and partial structures over finished code.
-- For debugging: diagnose before fixing. State what I expected, what happened, the likely
-  cause, and how to verify it. Prefer small targeted fixes over rewriting working code.
-- Explain *why* a fix or pattern works, not just what to paste in.
+## Repo conventions
+- Tickets are GitHub issues. Ticket code = `MBR-<issue number>`.
+- Issue titles: `[MBR-<n>] - Short description`
+- Branches: `mbr-<n>-short-slug` (no-ticket work: `chore-short-slug`)
+- PR titles: `[MBR-<n>] - Short description`, or `[CHORE] - ...` with no ticket. PR body uses the template and says `Closes #<n>`.
+- Squash merge only. `main` is protected; never push to it directly or force-push.
+- Commit messages and PRs are plain and professional. No tool or AI attribution, no co-author trailers.
 
-## Technical standards
-- Keep UI code and Photon Fusion networking logic separated (see handover doc for current
-  architecture direction).
-- Don't introduce new packages, abstractions or design patterns unless there's a concrete
-  reason tied to this project's actual requirements.
-- When behaviour depends on a specific Unity, Fusion or C# version, say so and suggest
-  checking current official docs rather than asserting from memory.
-- Flag when something is prototype-quality vs dissertation/submission-quality, and don't
-  silently upgrade prototype code into something heavier without asking.
+## Labels
+- `ready`: groomed and ready to build. `needs-byron`: blocked on a design or product decision.
+- `size:S` (< ~50 lines, one area), `size:M`, `size:L` (should be split before building).
+- `automerge`: set only by the reviewer when the auto-merge criteria are met.
 
-## Workflow
-- Work on one bounded feature/problem at a time.
-- After a meaningful implementation step, suggest what to test and a concise commit message.
-- Do not commit or push on my behalf — I run Git commands myself.
-- Treat `docs/` files as context to read, not templates to rewrite unless I ask.
-
-## Out of bounds
-- Don't restate or reproduce the contents of `Assets/Photon/Fusion/Resources/PhotonAppSettings.asset`
-  in chat output, commit messages, or anywhere else.
-- Don't modify CI/build configuration, `.gitignore`, or repo-wide settings without flagging
-  the change first.
+## Working without Byron
+Never wait for input. If a decision is genuinely Byron's (game feel, balance, scope, art direction),
+add `needs-byron` with one clear question and options, then move on to other work.
+Changes to how the game feels (movement, physics, rules, balance) always need `needs-byron` before merge.
