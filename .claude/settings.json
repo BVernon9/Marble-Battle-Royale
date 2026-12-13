@@ -28,5 +28,10 @@
       "Read(./.claude/settings.local.json)"
     ]
   },
+  "attribution": {
+  "commit": "",
+  "pr": "",
+  "sessionUrl": false
+  },
   "defaultMode": "default"
 }
