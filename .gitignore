@@ -106,9 +106,21 @@ InitTestScene*.unity*
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
 
-#claude bs
-.claude/settings.local.json
+# Unity crash recovery scenes
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
 
-#PHOTON APP ID
+# Editors and OS clutter
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code personal files (shared CLAUDE.md and .claude/settings.json stay tracked)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Photon App ID (set locally, never commit)
 Assets/_Local/Resources/PhotonAppIdLocal.txt
 Assets/Photon/Fusion/Resources/PhotonAppSettings.asset
