@@ -117,9 +117,12 @@ InitTestScene*.unity*
 Thumbs.db
 desktop.ini
 
-# Claude Code personal files (shared CLAUDE.md and .claude/settings.json stay tracked)
-.claude/settings.local.json
+# Local agent workflow (only CLAUDE.md, AGENTS.md and .claude/settings.json are shared)
+.agents/
+.claude/*
+!.claude/settings.json
 CLAUDE.local.md
+*.code-workspace
 
 # Photon App ID (set locally, never commit)
 Assets/_Local/Resources/PhotonAppIdLocal.txt
