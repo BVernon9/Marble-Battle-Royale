@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Fusion;
 using UnityEngine;
 
@@ -60,6 +61,11 @@ public class GameManager : NetworkBehaviour
     // marble's fall check for the tick has run, rather than inside
     // whichever elimination callback happened to run first.
     private bool eliminationPending;
+
+    // Marbles reported via ParticipantLeft whose GameObject may still
+    // exist until end-of-frame. See FindAllMarbles().
+    private readonly HashSet<MarbleRoundState> departedMarbles =
+        new HashSet<MarbleRoundState>();
 
     #endregion
 
@@ -353,6 +359,11 @@ public class GameManager : NetworkBehaviour
             return;
         }
 
+        if (leavingMarble != null)
+        {
+            departedMarbles.Add(leavingMarble);
+        }
+
         switch (CurrentState)
         {
             case GameState.Countdown:
@@ -488,11 +499,42 @@ public class GameManager : NetworkBehaviour
         return null;
     }
 
-    private static MarbleRoundState[] FindAllMarbles()
+    // Returns every marble that is still a real participant.
+    // Unity defers GameObject destruction to end-of-frame, so a marble
+    // despawned earlier this frame can still be found by the scene
+    // scan. Marbles reported through ParticipantLeft, or whose
+    // NetworkObject is no longer valid, are filtered out so later
+    // callers in the same frame (eliminations, countdown) don't count
+    // them.
+    private MarbleRoundState[] FindAllMarbles()
     {
-        return FindObjectsByType<MarbleRoundState>(
-            FindObjectsSortMode.None
-        );
+        MarbleRoundState[] found =
+            FindObjectsByType<MarbleRoundState>(
+                FindObjectsSortMode.None
+            );
+
+        // Forget departed marbles Unity has now destroyed.
+        departedMarbles.RemoveWhere(m => m == null);
+
+        List<MarbleRoundState> participants =
+            new List<MarbleRoundState>(found.Length);
+
+        foreach (MarbleRoundState marble in found)
+        {
+            if (departedMarbles.Contains(marble))
+            {
+                continue;
+            }
+
+            if (marble.Object == null || !marble.Object.IsValid)
+            {
+                continue;
+            }
+
+            participants.Add(marble);
+        }
+
+        return participants.ToArray();
     }
 
     #endregion
