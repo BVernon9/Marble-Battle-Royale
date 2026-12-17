@@ -199,8 +199,20 @@ public class ServerBrowserPanelController : MonoBehaviour
 
     #region Button Handlers
 
-    private void HandleBackClicked()
+    // Shuts down the lobby runner created by JoinLobby() before leaving
+    // the panel, so no Photon connection outlives the server browser and
+    // the next visit starts from a clean runner. Panels switch only once
+    // teardown has finished, so the browser cannot be re-entered while the
+    // old runner is still shutting down.
+    private async void HandleBackClicked()
     {
+        NetworkSessionManager networkManager = NetworkSessionManager.Instance;
+
+        if (networkManager != null)
+        {
+            await networkManager.LeaveGame();
+        }
+
         gameObject.SetActive(false);
         mainMenuPanel.SetActive(true);
     }
