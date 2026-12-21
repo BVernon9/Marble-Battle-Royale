@@ -713,6 +713,18 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
+        // Check the prefab before spawning so a misconfigured prefab
+        // fails with a clear message instead of leaving a spawned
+        // object that nothing is subscribed to.
+        if (matchSettingsPrefab.GetComponent<MatchSettingsState>() == null)
+        {
+            Debug.LogError(
+                "Cannot spawn Match Settings: " +
+                "matchSettingsPrefab has no MatchSettingsState component."
+            );
+            return;
+        }
+
         // DontDestroyOnLoad: the host's configured AI count must
         // survive the scene transition into gameplay, not reset to
         // the default when this object would otherwise be destroyed.
@@ -731,13 +743,23 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         // render step, not synchronously with the AiCount assignment
         // inside Spawned(), so the event isn't guaranteed to have fired
         // yet by the time this method returns.
-        runner.SessionInfo.UpdateCustomProperties(
-            new Dictionary<string, SessionProperty>
-            {
-                { "AiCount", matchSettings.AiCount },
-                { "MatchState", "Waiting" }
-            }
-        );
+        if (runner.SessionInfo != null)
+        {
+            runner.SessionInfo.UpdateCustomProperties(
+                new Dictionary<string, SessionProperty>
+                {
+                    { "AiCount", matchSettings.AiCount },
+                    { "MatchState", "Waiting" }
+                }
+            );
+        }
+        else
+        {
+            Debug.LogWarning(
+                "Match Settings spawned but SessionInfo is not available " +
+                "yet; initial session properties were not published."
+            );
+        }
 
         matchSettings.OnAiCountChanged += HandleAiCountChangedForSessionProperties;
     }
