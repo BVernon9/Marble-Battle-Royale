@@ -220,7 +220,13 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
-        CreateRunner();
+        if (!CreateRunner())
+        {
+            Debug.LogError(
+                "Cannot join lobby: failed to create a NetworkRunner."
+            );
+            return;
+        }
 
         StartGameResult result =
             await runner.JoinSessionLobby(
@@ -430,7 +436,14 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return false;
         }
 
-        CreateRunner();
+        if (!CreateRunner())
+        {
+            Debug.LogError(
+                "Cannot start session: failed to create a NetworkRunner."
+            );
+            return false;
+        }
+
         startArgs.SceneManager = GetOrCreateSceneManager();
 
         StartGameResult result =
@@ -453,13 +466,25 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         return false;
     }
 
-    private void CreateRunner()
+    // Returns false if the NetworkRunner could not be added (AddComponent
+    // can return null while a previous runner's Destroy is still pending).
+    // On failure the runner field is left null so callers can bail out.
+    private bool CreateRunner()
     {
         isIntentionalShutdown = false;
         isReturningToMenu = false;
 
-        runner = gameObject.AddComponent<NetworkRunner>();
+        NetworkRunner newRunner = gameObject.AddComponent<NetworkRunner>();
+
+        if (newRunner == null)
+        {
+            runner = null;
+            return false;
+        }
+
+        runner = newRunner;
         runner.AddCallbacks(this);
+        return true;
     }
 
     private NetworkSceneManagerDefault GetOrCreateSceneManager()
