@@ -10,17 +10,6 @@
       "Bash(git branch*)",
       "Bash(git show*)"
     ],
-    "ask": [
-      "Edit",
-      "Write",
-      "Bash(git add*)",
-      "Bash(git commit*)",
-      "Bash(git push*)",
-      "Bash(git checkout*)",
-      "Bash(git merge*)",
-      "Bash(git reset*)",
-      "WebFetch"
-    ],
     "deny": [
       "Bash(rm -rf*)",
       "Bash(git push --force*)",
@@ -32,6 +21,5 @@
   "commit": "",
   "pr": "",
   "sessionUrl": false
-  },
-  "defaultMode": "default"
+  }
 }
