@@ -265,6 +265,10 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
         NetworkRunner runnerToShutdown = runner;
         runner = null;
 
+        // Destroy() is deferred, so unsubscribe now to stop the old
+        // runner reporting into whatever session comes next.
+        runnerToShutdown.RemoveCallbacks(this);
+
         try
         {
             await runnerToShutdown.Shutdown(destroyGameObject: false);
@@ -516,6 +520,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
+        runner.RemoveCallbacks(this);
         Destroy(runner);
         runner = null;
         ResetSessionState();
@@ -1335,10 +1340,21 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     // ended the room, the connection dropped, or a connect attempt
     // failed. Always logs (useful even when guarded out below), but
     // only tears down state and navigates once per unexpected event -
-    // see the isIntentionalShutdown/isReturningToMenu guards.
-    private void HandleUnexpectedSessionEnd(string logMessage)
+    // see the isIntentionalShutdown/isReturningToMenu guards. Events
+    // from a runner that is no longer current are ignored.
+    private void HandleUnexpectedSessionEnd(
+        NetworkRunner endedRunner,
+        string logMessage
+    )
     {
         Debug.Log(logMessage);
+
+        // ReferenceEquals because Unity's == treats a destroyed runner
+        // as equal to null.
+        if (!ReferenceEquals(endedRunner, runner))
+        {
+            return;
+        }
 
         if (isIntentionalShutdown || isReturningToMenu)
         {
@@ -1375,6 +1391,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     )
     {
         HandleUnexpectedSessionEnd(
+            runner,
             $"Session ended: {shutdownReason}"
         );
     }
@@ -1391,6 +1408,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     )
     {
         HandleUnexpectedSessionEnd(
+            runner,
             $"Disconnected from server: {reason}"
         );
     }
@@ -1410,6 +1428,7 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
     )
     {
         HandleUnexpectedSessionEnd(
+            runner,
             $"Failed to connect: {reason}"
         );
     }
