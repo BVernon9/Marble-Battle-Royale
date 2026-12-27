@@ -228,10 +228,26 @@ public class NetworkSessionManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
+        NetworkRunner lobbyRunner = runner;
+
         StartGameResult result =
-            await runner.JoinSessionLobby(
+            await lobbyRunner.JoinSessionLobby(
                 SessionLobby.ClientServer
             );
+
+        // LeaveGame() or a newer session action may have replaced the
+        // runner while this call was waiting. The result then belongs to
+        // a session this call no longer owns, so leave shared state alone.
+        // ReferenceEquals because Unity's == treats a destroyed runner
+        // as equal to null.
+        if (!ReferenceEquals(runner, lobbyRunner))
+        {
+            Debug.Log(
+                "Ignoring session lobby result for a replaced runner: " +
+                $"{result.ShutdownReason}"
+            );
+            return;
+        }
 
         if (result.Ok)
         {
