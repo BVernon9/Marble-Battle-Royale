@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using Fusion;
 using TMPro;
@@ -13,6 +14,7 @@ public class LobbyPanelController : MonoBehaviour
 
     private Coroutine startMatchCoroutine;
     private Coroutine roomNameCoroutine;
+    private bool isLeaving;
 
     private void OnEnable()
     {
@@ -96,10 +98,37 @@ public class LobbyPanelController : MonoBehaviour
 
     private async void HandleLeaveClicked()
     {
-        if (NetworkSessionManager.Instance != null)
+        if (isLeaving)
         {
-            await NetworkSessionManager.Instance.LeaveGame();
+            return;
         }
+
+        isLeaving = true;
+        leaveButton.interactable = false;
+        startButton.interactable = false;
+
+        try
+        {
+            if (NetworkSessionManager.Instance != null)
+            {
+                await NetworkSessionManager.Instance.LeaveGame();
+            }
+        }
+        catch (Exception exception)
+        {
+            // LeaveGame() clears the session even if shutdown throws, so
+            // still return to the server browser below.
+            Debug.LogException(exception);
+        }
+
+        // The panel is destroyed if the scene changed mid-operation.
+        if (this == null)
+        {
+            return;
+        }
+
+        isLeaving = false;
+        leaveButton.interactable = true;
 
         gameObject.SetActive(false);
         serverBrowserPanel.SetActive(true);
