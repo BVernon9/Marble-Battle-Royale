@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -34,6 +36,11 @@ public class ServerBrowserPanelController : MonoBehaviour
 
     private readonly List<RoomRowView> spawnedRows = new();
     private string selectedRoomName;
+    private bool selectedRoomCanJoin;
+
+    // True while a button handler is awaiting a session operation, so a
+    // second click cannot start another flow against the same runner.
+    private bool isBusy;
 
     private void OnEnable()
     {
@@ -159,7 +166,8 @@ public class ServerBrowserPanelController : MonoBehaviour
         // needs to set expectations correctly before the click.
         joinButtonText.text = isInProgress ? "JOIN AS SPECTATOR" : "JOIN";
         joinNoticeText.SetActive(isInProgress);
-        joinButton.interactable = selectedRoom.CanJoin;
+        selectedRoomCanJoin = selectedRoom.CanJoin;
+        joinButton.interactable = !isBusy && selectedRoomCanJoin;
     }
 
     private RoomListItemData FindRoom(string roomName)
@@ -206,11 +214,84 @@ public class ServerBrowserPanelController : MonoBehaviour
     // old runner is still shutting down.
     private async void HandleBackClicked()
     {
+        await RunSessionOperation(LeaveToMainMenu, "Failed to leave");
+    }
+
+    private async void HandleHostGameClicked()
+    {
+        await RunSessionOperation(HostAndEnterLobby, "Failed to host");
+    }
+
+    private async void HandleRefreshClicked()
+    {
+        await RunSessionOperation(RefreshLobby, "Failed to refresh");
+    }
+
+    private async void HandleJoinClicked()
+    {
+        await RunSessionOperation(JoinAndEnterLobby, "Failed to join");
+    }
+
+    // Runs one session flow at a time, with the panel's buttons disabled
+    // until it finishes. Exceptions are logged and shown in the status
+    // line rather than escaping an async void click handler.
+    private async Task RunSessionOperation(
+        Func<Task> operation,
+        string failureStatus
+    )
+    {
+        if (isBusy)
+        {
+            return;
+        }
+
+        SetBusy(true);
+
+        try
+        {
+            await operation();
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception);
+
+            if (this != null)
+            {
+                roomCountText.text = failureStatus;
+            }
+        }
+        finally
+        {
+            // The panel is destroyed if the scene changed mid-operation.
+            if (this != null)
+            {
+                SetBusy(false);
+            }
+        }
+    }
+
+    private void SetBusy(bool busy)
+    {
+        isBusy = busy;
+
+        backButton.interactable = !busy;
+        hostGameButton.interactable = !busy;
+        refreshButton.interactable = !busy;
+        joinButton.interactable = !busy && selectedRoomCanJoin;
+    }
+
+    private async Task LeaveToMainMenu()
+    {
         NetworkSessionManager networkManager = NetworkSessionManager.Instance;
 
         if (networkManager != null)
         {
             await networkManager.LeaveGame();
+        }
+
+        if (this == null)
+        {
+            return;
         }
 
         gameObject.SetActive(false);
@@ -220,7 +301,7 @@ public class ServerBrowserPanelController : MonoBehaviour
     // Leaves any lobby/session runner already in place (e.g. the one
     // created by JoinLobby() on enabling this panel) before hosting,
     // since NetworkSessionManager only allows one runner at a time.
-    private async void HandleHostGameClicked()
+    private async Task HostAndEnterLobby()
     {
         NetworkSessionManager networkManager = NetworkSessionManager.Instance;
 
@@ -241,8 +322,7 @@ public class ServerBrowserPanelController : MonoBehaviour
 
         if (didStart)
         {
-            gameObject.SetActive(false);
-            lobbyPanel.SetActive(true);
+            EnterLobby();
             return;
         }
 
@@ -252,7 +332,7 @@ public class ServerBrowserPanelController : MonoBehaviour
     // Fusion has no explicit "refresh" call - the session list updates
     // reactively via OnSessionListUpdated. Leaving and rejoining the
     // lobby forces a fresh full snapshot from the server.
-    private async void HandleRefreshClicked()
+    private async Task RefreshLobby()
     {
         NetworkSessionManager networkManager = NetworkSessionManager.Instance;
 
@@ -265,7 +345,7 @@ public class ServerBrowserPanelController : MonoBehaviour
         networkManager.JoinLobby();
     }
 
-    private async void HandleJoinClicked()
+    private async Task JoinAndEnterLobby()
     {
         NetworkSessionManager networkManager = NetworkSessionManager.Instance;
 
@@ -282,12 +362,24 @@ public class ServerBrowserPanelController : MonoBehaviour
 
         if (didJoin)
         {
-            gameObject.SetActive(false);
-            lobbyPanel.SetActive(true);
+            EnterLobby();
             return;
         }
 
         Debug.LogError("Failed to join the room. See console for details.");
+    }
+
+    private void EnterLobby()
+    {
+        // Joining a match in progress can load the gameplay scene, which
+        // destroys this panel before the await returns.
+        if (this == null)
+        {
+            return;
+        }
+
+        gameObject.SetActive(false);
+        lobbyPanel.SetActive(true);
     }
 
     #endregion
